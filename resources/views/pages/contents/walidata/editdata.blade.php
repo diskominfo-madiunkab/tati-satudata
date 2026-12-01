@@ -96,12 +96,18 @@
                   <input type="text" class="form-control" value="{{$data->sumber_referensi ?: $data->sumber_data}}" readonly>
                   <input type="hidden" name="sumber_data" value="{{$data->sumber_data}}">
                 @else
-                  <select id="sumber_data" name="sumber_data" class="form-select">
-                    <option selected value="{{$data->sumber_data}}">{{$data->sumber_data}}</option>
-                    @foreach( $sumber as $sd)
-                    <option value="{{ $sd->sumber_data }}">{{ $sd->sumber_data }}</option>
+                  @php
+                    $selectedSumber = array_filter(array_map('trim', explode(',', (string) ($data->sumber_referensi ?: $data->sumber_data))));
+                    $defaultSumberOptions = ['RPJMD', 'Renstra', 'SDGs', 'SPM', 'Data Provinsi'];
+                    $sumberDbNames = $sumber->pluck('sumber_data')->toArray();
+                    $allSumberOptions = array_unique(array_merge($sumberDbNames, $defaultSumberOptions, $selectedSumber));
+                  @endphp
+                  <select id="sumber_referensi" style="width: 100%" name="sumber_referensi[]" class="form-select select2" multiple>
+                    @foreach($allSumberOptions as $optSumber)
+                      <option value="{{ $optSumber }}" {{ in_array($optSumber, $selectedSumber) ? 'selected' : '' }}>{{ $optSumber }}</option>
                     @endforeach
                   </select>
+                  <small class="text-muted">Dapat memilih lebih dari 1 sumber referensi.</small>
                 @endif
               </div>
             </div>
@@ -170,22 +176,86 @@
             </div>
 
             <div class="row mb-3">
-              <label for="data_prioritas" class="col-sm-2 col-form-label">Data Prioritas</label>
+              <label class="col-sm-2 col-form-label">Klasifikasi Data</label>
               <div class="col-sm-10">
                 @if($isProdusen)
                   <span class="badge {{ $data->data_prioritas == 1 ? 'bg-success' : 'bg-secondary' }}">
-                    {{ $data->data_prioritas == 1 ? 'Ya (Prioritas)' : 'Tidak' }}
+                    {{ $data->data_prioritas == 1 ? 'Prioritas' : 'Non-Prioritas' }}
                   </span>
                   <input type="hidden" name="data_prioritas" value="{{$data->data_prioritas}}">
                 @else
+                  @php
+                    $isDataPrioritas = ($data->data_prioritas == 1 || strcasecmp((string) $data->klasifikasi_data, 'Prioritas') === 0);
+                  @endphp
                   <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" name="data_prioritas" id="data_prioritas1" value="1" {{old('data_prioritas', $data->data_prioritas) == 1 ? 'checked' : ''}}>
-                    <label class="form-check-label" for="data_prioritas1">Ya</label>
+                    <input class="form-check-input" type="radio" name="klasifikasi_data" id="klasifikasi_prioritas" value="Prioritas" {{ $isDataPrioritas ? 'checked' : '' }}>
+                    <label class="form-check-label" for="klasifikasi_prioritas">Prioritas</label>
                   </div>
                   <div class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" name="data_prioritas" id="data_prioritas0" value="0" {{old('data_prioritas', $data->data_prioritas) == 0 ? 'checked' : ''}}>
-                    <label class="form-check-label" for="data_prioritas0">Tidak</label>
+                    <input class="form-check-input" type="radio" name="klasifikasi_data" id="klasifikasi_non_prioritas" value="Non-Prioritas" {{ !$isDataPrioritas ? 'checked' : '' }}>
+                    <label class="form-check-label" for="klasifikasi_non_prioritas">Non-Prioritas</label>
                   </div>
+                @endif
+              </div>
+            </div>
+
+            <div class="row mb-3">
+              <label for="nama_standar" class="col-sm-2 col-form-label">Nama Standar</label>
+              <div class="col-sm-10">
+                <input id="nama_standar" name="nama_standar" type="text" class="form-control" value="{{ old('nama_standar', $data->nama_standar) }}" placeholder="Nama Standar (opsional)" {{ $isProdusen ? 'readonly' : '' }}>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="kode_standar_data" class="col-sm-2 col-form-label">Kode Standar Data</label>
+              <div class="col-sm-10">
+                <input id="kode_standar_data" name="kode_standar_data" type="text" class="form-control" value="{{ old('kode_standar_data', $data->kode_standar_data) }}" placeholder="Kode Standar Data" {{ $isProdusen ? 'readonly' : '' }}>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="konsep" class="col-sm-2 col-form-label">Konsep</label>
+              <div class="col-sm-10">
+                <textarea id="konsep" name="konsep" class="form-control" rows="2" {{ $isProdusen ? 'readonly' : '' }}>{{ old('konsep', $data->konsep) }}</textarea>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="definisi" class="col-sm-2 col-form-label">Definisi</label>
+              <div class="col-sm-10">
+                <textarea id="definisi" name="definisi" class="form-control" rows="3" {{ $isProdusen ? 'readonly' : '' }}>{{ old('definisi', $data->definisi) }}</textarea>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="ukuran" class="col-sm-2 col-form-label">Ukuran</label>
+              <div class="col-sm-10">
+                <input id="ukuran" name="ukuran" type="text" class="form-control" value="{{ old('ukuran', $data->ukuran) }}" {{ $isProdusen ? 'readonly' : '' }}>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="satuan" class="col-sm-2 col-form-label">Satuan</label>
+              <div class="col-sm-10">
+                <input id="satuan" name="satuan" type="text" class="form-control" value="{{ old('satuan', $data->satuan) }}" {{ $isProdusen ? 'readonly' : '' }}>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="klasifikasi_penyajian" class="col-sm-2 col-form-label">Klasifikasi Penyajian</label>
+              <div class="col-sm-10">
+                <input id="klasifikasi_penyajian" name="klasifikasi_penyajian" type="text" class="form-control" value="{{ old('klasifikasi_penyajian', $data->klasifikasi_penyajian) }}" {{ $isProdusen ? 'readonly' : '' }}>
+              </div>
+            </div>
+            <div class="row mb-3">
+              <label for="kategori_rad" class="col-sm-2 col-form-label">Kategori RAD (Level 2)</label>
+              <div class="col-sm-10">
+                @if($isProdusen)
+                  <input type="text" class="form-control" value="{{ $data->kategori_rad ?? '-' }}" readonly>
+                @else
+                  <select id="kategori_rad" name="kategori_rad" class="form-select select2" style="width: 100%">
+                    <option value="">-- Pilih Kategori RAD Level 2 --</option>
+                    @foreach (\App\Models\Data::KATEGORI_RAD_LEVEL_2 as $rad)
+                      <option value="{{ $rad }}" {{ $data->kategori_rad == $rad ? 'selected' : '' }}>{{ $rad }}</option>
+                    @endforeach
+                    @if($data->kategori_rad && !in_array($data->kategori_rad, \App\Models\Data::KATEGORI_RAD_LEVEL_2))
+                      <option value="{{ $data->kategori_rad }}" selected>{{ $data->kategori_rad }}</option>
+                    @endif
+                  </select>
                 @endif
               </div>
             </div>

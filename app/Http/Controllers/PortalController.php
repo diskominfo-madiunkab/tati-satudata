@@ -64,24 +64,32 @@ class PortalController extends Controller
     {
         set_time_limit(600);
 
-        if (!request()->hasCookie('newComer') && !isset($_COOKIE['newComer'])) {
-            \Illuminate\Support\Facades\Cookie::queue('newComer', 'uwu', 120);
+        if (request()->isMethod('GET') && !request()->hasCookie('newComer') && !isset($_COOKIE['newComer'])) {
+            $ua = strtolower((string) request()->userAgent());
+            $isBotOrHealthcheck = empty($ua) || preg_match('/(bot|crawl|spider|slurp|curl|wget|uptime|health|headless|python|go-http-client|guzzle|postman|monitoring|check)/i', $ua);
 
-            $day = date("j");
-            $month = date("n");
-            $year = date("Y");
-            $cek_visitor = Visitor::where('tgl', $day)->where('bln', $month)->where('thn', $year)->first();
+            if (!$isBotOrHealthcheck) {
+                $day = date("j");
+                $month = date("n");
+                $year = date("Y");
+                $ipCacheKey = "visitor_ip_{$year}_{$month}_{$day}_" . md5((string) request()->ip());
 
-            if (!empty($cek_visitor)) {
-                $cek_visitor->increment('jumlah');
-            } else {
-                Visitor::create([
-                    'nama' => 'pengunjung',
-                    'tgl' => $day,
-                    'bln' => $month,
-                    'thn' => $year,
-                    'jumlah' => 1
-                ]);
+                if (Cache::add($ipCacheKey, true, now()->endOfDay())) {
+                    \Illuminate\Support\Facades\Cookie::queue('newComer', 'uwu', 1440);
+                    $cek_visitor = Visitor::where('tgl', $day)->where('bln', $month)->where('thn', $year)->first();
+
+                    if (!empty($cek_visitor)) {
+                        $cek_visitor->increment('jumlah');
+                    } else {
+                        Visitor::create([
+                            'nama' => 'pengunjung',
+                            'tgl' => $day,
+                            'bln' => $month,
+                            'thn' => $year,
+                            'jumlah' => 1
+                        ]);
+                    }
+                }
             }
         }
         $infografis = Infografis::count();
@@ -175,9 +183,8 @@ class PortalController extends Controller
         $publikasi = $query->paginate(12);
         $tahuns = MasterTahun::orderBy('tahun', 'desc')->get();
 
-        // Data publikasi yang berstatus Belum Terbit untuk tab Jadwal Rencana Terbit
+        // Data publikasi (baik status Terbit maupun Belum Terbit) untuk tab Jadwal Rencana Terbit
         $rencanaPublikasi = PublikasiGuest::with('opd')
-            ->where('status', 'Belum Terbit')
             ->orderBy('created_at', 'desc')
             ->get();
         $jadwalTerbit = JadwalTerbit::orderBy('rencana_terbit', 'desc')->get();
@@ -225,6 +232,7 @@ class PortalController extends Controller
     public function katalogData(Request $request)
     {
         $query = Data::with(['opd', 'status', 'standar', 'sumberData', 'kegiatan', 'variabel', 'indikator'])
+            ->where('status_id', '!=', Data::STATUS_TOLAK)
             ->orderByDesc('tahun')
             ->orderByDesc('created_at')
             ->orderByDesc('id');
@@ -268,15 +276,61 @@ class PortalController extends Controller
         $tab = $request->get('tab', 'wilayah');
         $search = $request->get('search', '');
 
-        // 1. Wilayah Kecamatan & Desa di Kab Madiun (City Code: 3519)
-        $districtsQuery = DB::table('indonesia_districts')
-            ->where('city_code', '3519')
-            ->orderBy('code', 'asc');
+        // 1. Wilayah Kecamatan (Prioritaskan API Bappenas data.go.id idCategory=103, fallback ke DB lokal)
+        $bappenasDistricts = Cache::remember('bappenas_kecamatan_3519', 3600, function() {
+            try {
+                $res = Http::timeout(4)->get('https://data.go.id/api/reference/detail', ['idCategory' => 103]);
+                if ($res->successful() && isset($res->json()['data'])) {
+                    return collect($res->json()['data'])
+                        ->filter(fn($item) => ($item['kode_kabkota'] ?? '') === '35.19')
+                        ->map(fn($item) => (object) [
+                            'code' => $item['kode_kecamatan'] ?? '-',
+                            'name' => $item['nama_kecamatan'] ?? '-',
+                            'kode_kabkota' => $item['kode_kabkota'] ?? '35.19',
+                            'kode_provinsi' => $item['kode_provinsi'] ?? '35',
+                        ])
+                        ->sortBy('code')
+                        ->values();
+                }
+            } catch (\Throwable $e) {
+                // fallback ke DB lokal
+            }
+            return null;
+        });
 
-        if ($search && $tab === 'wilayah') {
-            $districtsQuery->where('name', 'like', "%{$search}%");
+        if ($bappenasDistricts && $bappenasDistricts->isNotEmpty()) {
+            $districts = $bappenasDistricts;
+            if ($search && $tab === 'wilayah') {
+                $districts = $districts->filter(function($d) use ($search) {
+                    return stripos($d->name, $search) !== false || stripos($d->code, $search) !== false;
+                })->values();
+            }
+        } else {
+            $districtsQuery = DB::table('indonesia_districts')
+                ->where('city_code', '3519')
+                ->orderBy('code', 'asc');
+
+            if ($search && $tab === 'wilayah') {
+                $districtsQuery->where(function($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                      ->orWhere('code', 'like', "%{$search}%");
+                });
+            }
+            $districts = $districtsQuery->get()->map(function($d) {
+                $cleanName = str_ireplace('KEBON SARI', 'Kebonsari', $d->name);
+                $cleanName = ucwords(strtolower($cleanName));
+                $rawCode = preg_replace('/\D/', '', (string) $d->code);
+                $formattedCode = strlen($rawCode) === 6
+                    ? substr($rawCode, 0, 2) . '.' . substr($rawCode, 2, 2) . '.' . substr($rawCode, 4, 2)
+                    : $d->code;
+                return (object) [
+                    'code' => $formattedCode,
+                    'name' => $cleanName,
+                    'kode_kabkota' => '35.19',
+                    'kode_provinsi' => '35',
+                ];
+            });
         }
-        $districts = $districtsQuery->get();
 
         $villagesQuery = DB::table('indonesia_villages')
             ->join('indonesia_districts', 'indonesia_villages.district_code', '=', 'indonesia_districts.code')
@@ -391,7 +445,58 @@ class PortalController extends Controller
             }
         }
 
-        return view('guest.kode-referensi', compact('districts', 'villages', 'puskesmas', 'tab', 'search', 'sdsnData', 'sdsnTotal', 'sdsnPage', 'sdsnLastPage'));
+        // 4. Kode Referensi Indikator Pembangunan (API Bappenas data.go.id idCategory=1401)
+        $ipData = [];
+        $ipTotal = 0;
+        $ipPage = max(1, intval($request->get('ip_page', 1)));
+        $ipLastPage = 1;
+        $ipMeta = [
+            'regulation' => 'Keputusan Menteri PPN/Kepala Bappenas Nomor KEP. 26A/M.PPN/HK/05/2025 Tentang Kode Referensi Indikator Pembangunan',
+            'release_date' => '2025-11-10',
+        ];
+
+        if ($tab === 'ip') {
+            $ipResponse = Cache::remember('bappenas_kode_referensi_ip_1401', 3600, function() {
+                try {
+                    $response = Http::timeout(6)->get('https://data.go.id/api/reference/detail', [
+                        'idCategory' => 1401,
+                    ]);
+                    if ($response->successful()) {
+                        return $response->json();
+                    }
+                } catch (\Throwable $e) {
+                    // Fail silently
+                }
+                return null;
+            });
+
+            if ($ipResponse && isset($ipResponse['data']) && is_array($ipResponse['data'])) {
+                if (!empty($ipResponse['meta']['regulation'])) {
+                    $ipMeta['regulation'] = $ipResponse['meta']['regulation'];
+                }
+                if (!empty($ipResponse['meta']['release_date'])) {
+                    $ipMeta['release_date'] = $ipResponse['meta']['release_date'];
+                }
+                $allIp = collect($ipResponse['data']);
+                if ($search) {
+                    $allIp = $allIp->filter(function($row) use ($search) {
+                        return stripos($row['KodeIndikator'] ?? '', $search) !== false
+                            || stripos($row['NamaIndikator'] ?? '', $search) !== false
+                            || stripos($row['Definisi'] ?? '', $search) !== false;
+                    })->values();
+                }
+                $ipTotal = $allIp->count();
+                $ipLastPage = max(1, (int) ceil($ipTotal / 15));
+                $ipPage = min($ipPage, $ipLastPage);
+                $ipData = $allIp->slice(($ipPage - 1) * 15, 15)->values()->all();
+            }
+        }
+
+        return view('guest.kode-referensi', compact(
+            'districts', 'villages', 'puskesmas', 'tab', 'search',
+            'sdsnData', 'sdsnTotal', 'sdsnPage', 'sdsnLastPage',
+            'ipData', 'ipTotal', 'ipPage', 'ipLastPage', 'ipMeta'
+        ));
     }
 
     public function geoportal()
@@ -534,32 +639,40 @@ class PortalController extends Controller
         $groups = [];
 
         try {
-            $ckanData = CkanApi::dataset()->all($searchQuery);
             $orgs = CkanApi::organization()->all(['limit' => 1000]);
             $groups = CkanApi::group()->all(['limit' => 1000]);
-
-            $result = $ckanData['result'] ?? [];
-            $data = ($ckanData && isset($ckanData['success']) && $ckanData['success']) ? ($ckanData['result']['results'] ?? []) : [];
-            $totalCount = $ckanData['result']['count'] ?? count($data);
             $orgs = ($orgs && isset($orgs['success']) && $orgs['success']) ? ($orgs['result'] ?? []) : [];
             $groups = ($groups && isset($groups['success']) && $groups['success']) ? ($groups['result'] ?? []) : [];
+
+            if (!$request->filled('sumber')) {
+                $ckanData = CkanApi::dataset()->all($searchQuery);
+                $data = ($ckanData && isset($ckanData['success']) && $ckanData['success']) ? ($ckanData['result']['results'] ?? []) : [];
+                $totalCount = $ckanData['result']['count'] ?? count($data);
+            }
         } catch (\Throwable $e) {
             $data = [];
         }
 
-        // Fallback ke database lokal jika CKAN kosong atau tidak terhubung
+        // Fallback ke database lokal jika CKAN kosong/tidak terhubung atau sedang memfilter Sumber Referensi
         if (empty($data)) {
             $localQuery = Data::with(['opd', 'standar', 'berkas'])->where('status_id', Data::STATUS_TERPUBLIKASI);
             if ($request->filled('q')) {
                 $localQuery->where('nama_data', 'like', '%' . $request->get('q') . '%');
             }
             if ($request->filled('org')) {
-                $localQuery->whereHas('opd', function($q) use ($request) {
-                    $q->where('nama_opd', $request->get('org'));
+                $orgFilter = $request->get('org');
+                $orgFilterNormalized = str_replace('-', ' ', $orgFilter);
+                $localQuery->whereHas('opd', function($q) use ($orgFilter, $orgFilterNormalized) {
+                    $q->where('nama_opd', $orgFilter)
+                      ->orWhere('nama_opd', 'like', '%' . $orgFilterNormalized . '%');
                 });
             }
             if ($request->filled('group')) {
-                $localQuery->where('group_id', $request->get('group'));
+                $groupFilter = $request->get('group');
+                $localQuery->where(function($q) use ($groupFilter) {
+                    $q->where('group_id', $groupFilter)
+                      ->orWhere('group_id', 'like', '%' . str_replace('-', ' ', $groupFilter) . '%');
+                });
             }
             if ($request->filled('sumber')) {
                 $localQuery->where(function($q) use ($request) {

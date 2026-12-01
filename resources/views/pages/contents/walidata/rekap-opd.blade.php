@@ -72,8 +72,9 @@
                                     </div>
                                     <i class="bi bi-folder2-open fs-1 opacity-75"></i>
                                 </div>
-                                <div class="mt-2 small opacity-75 border-top pt-2">
+                                <div class="mt-2 small opacity-75 border-top pt-2 d-flex justify-content-between">
                                     <span>Aktif / Non-Ditolak: <strong>{{ $grandNonTolak }}</strong></span>
+                                    <span>Prioritas: <strong>{{ $totalDataPrioritas ?? 0 }}</strong></span>
                                 </div>
                             </div>
                         </div>

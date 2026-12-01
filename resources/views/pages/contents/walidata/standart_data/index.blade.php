@@ -68,15 +68,18 @@
         <div class="col-lg-12">
             <div class="card">
                 <div class="card-body pt-3">
+                    @php
+                        $activeSdsnTab = request()->has('sdsn_page') || request()->has('sdsn_search') || request('tab') === 'sdsn';
+                    @endphp
                     <!-- Default Tabs -->
                     <ul class="nav nav-tabs nav-tabs-bordered" id="standarTab" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link active" id="daerah-tab" data-bs-toggle="tab" data-bs-target="#tab-daerah" type="button" role="tab">
+                            <button class="nav-link {{ !$activeSdsnTab ? 'active' : '' }}" id="daerah-tab" data-bs-toggle="tab" data-bs-target="#tab-daerah" type="button" role="tab">
                                 <i class="bi bi-hdd-stack me-1"></i> Database Standar Data Daerah
                             </button>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <button class="nav-link" id="sdsn-tab" data-bs-toggle="tab" data-bs-target="#tab-sdsn" type="button" role="tab">
+                            <button class="nav-link {{ $activeSdsnTab ? 'active' : '' }}" id="sdsn-tab" data-bs-toggle="tab" data-bs-target="#tab-sdsn" type="button" role="tab">
                                 <i class="bi bi-cloud-arrow-down me-1"></i> Referensi SDSN BPS (DNA)
                             </button>
                         </li>
@@ -84,7 +87,7 @@
 
                     <div class="tab-content pt-3">
                         <!-- Tab 1: Database Standar Data Daerah -->
-                        <div class="tab-pane fade show active" id="tab-daerah" role="tabpanel">
+                        <div class="tab-pane fade {{ !$activeSdsnTab ? 'show active' : '' }}" id="tab-daerah" role="tabpanel">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                                 <form action="{{ route('walidata.standar-data.index') }}" method="GET" class="d-flex gap-2 flex-grow-1" style="max-width: 500px;">
                                     <div class="input-group">
@@ -169,39 +172,87 @@
                         </div>
 
                         <!-- Tab 2: Referensi SDSN BPS -->
-                        <div class="tab-pane fade" id="tab-sdsn" role="tabpanel">
-                            <div class="alert alert-info d-flex align-items-center mb-4">
-                                <i class="bi bi-info-circle-fill fs-4 me-3"></i>
-                                <div>
-                                    <strong>Standar Data Statistik Nasional (SDSN) - BPS RI</strong>
-                                    <p class="mb-0 small">Modul ini terhubung secara konseptual dengan repositori SDSN BPS melalui DNA BPS. Standar data yang terdaftar di BPS dapat dijadikan acuan dalam penyusunan Daftar Data pada tahap Perencanaan Data.</p>
+                        <div class="tab-pane fade {{ $activeSdsnTab ? 'show active' : '' }}" id="tab-sdsn" role="tabpanel">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <form action="{{ route('walidata.standar-data.index') }}" method="GET" class="d-flex gap-2 flex-grow-1" style="max-width: 520px;">
+                                    <input type="hidden" name="tab" value="sdsn">
+                                    <div class="input-group">
+                                        <input type="text" name="sdsn_search" class="form-control" placeholder="Cari standar data SDSN BPS (nama data, konsep, definisi)..." value="{{ $sdsnSearch ?? '' }}">
+                                        <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i> Cari</button>
+                                        @if(!empty($sdsnSearch))
+                                            <a href="{{ route('walidata.standar-data.index', ['tab' => 'sdsn']) }}" class="btn btn-outline-secondary"><i class="bi bi-x"></i> Reset</a>
+                                        @endif
+                                    </div>
+                                </form>
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-info text-dark">Total API SDSN: {{ number_format($sdsnTotal ?? 0, 0, ',', '.') }}</span>
+                                    <a href="https://dna.web.bps.go.id/api/documentation/" target="_blank" class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-box-arrow-up-right me-1"></i> Dokumentasi DNA BPS
+                                    </a>
                                 </div>
                             </div>
 
-                            <div class="card border p-3 mb-4 bg-light">
-                                <div class="row align-items-center">
-                                    <div class="col-md-8">
-                                        <h6 class="fw-bold mb-1"><i class="bi bi-link-45deg"></i> Dokumentasi API SDSN BPS</h6>
-                                        <p class="small text-muted mb-0">Akses langsung OpenAPI & endpoint SDSN untuk sinkronisasi metadata dan standar data statistik.</p>
-                                    </div>
-                                    <div class="col-md-4 text-md-end mt-2 mt-md-0">
-                                        <a href="https://dna.web.bps.go.id/api/documentation/" target="_blank" class="btn btn-outline-primary btn-sm">
-                                            <i class="bi bi-box-arrow-up-right me-1"></i> Buka Portal DNA BPS
-                                        </a>
-                                    </div>
-                                </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover table-bordered align-middle">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th class="text-center" style="width: 50px;">No</th>
+                                            <th class="text-center" style="width: 130px;">Kode SDS</th>
+                                            <th>Nama Data</th>
+                                            <th>Konsep</th>
+                                            <th>Definisi</th>
+                                            <th class="text-center">Ukuran</th>
+                                            <th class="text-center">Satuan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @forelse(($sdsnData ?? []) as $idx => $sdsnItem)
+                                        @php
+                                            $sdsnNo = ((($sdsnPage ?? 1) - 1) * 15) + $idx + 1;
+                                        @endphp
+                                        <tr>
+                                            <td class="text-center text-muted small">{{ $sdsnNo }}</td>
+                                            <td class="text-center"><span class="badge bg-primary font-monospace">{{ $sdsnItem['kode_sds'] ?? ($sdsnItem['code'] ?? '-') }}</span></td>
+                                            <td class="fw-semibold text-dark small">{{ $sdsnItem['nama_data'] ?? ($sdsnItem['data_name'] ?? '-') }}</td>
+                                            <td class="small text-muted">{{ $sdsnItem['konsep'] ?? ($sdsnItem['concept'] ?? '-') }}</td>
+                                            <td class="small text-muted">{{ $sdsnItem['definisi'] ?? ($sdsnItem['definition'] ?? '-') }}</td>
+                                            <td class="text-center small"><span class="badge bg-light text-dark border">{{ $sdsnItem['ukuran'] ?? '-' }}</span></td>
+                                            <td class="text-center small"><span class="badge bg-light text-primary border">{{ $sdsnItem['satuan'] ?? '-' }}</span></td>
+                                        </tr>
+                                        @empty
+                                        <tr>
+                                            <td colspan="7" class="text-center py-4 text-muted">
+                                                <i class="bi bi-cloud-slash fs-3 d-block mb-2"></i>
+                                                Data Referensi SDSN BPS tidak ditemukan atau koneksi API sedang tidak tersedia.
+                                            </td>
+                                        </tr>
+                                        @endforelse
+                                    </tbody>
+                                </table>
                             </div>
 
-                            <div class="row">
-                                <div class="col-md-12">
-                                    <h6 class="fw-bold"><i class="bi bi-lightbulb text-warning me-1"></i> Panduan Penggunaan Standar Data dalam Perencanaan:</h6>
-                                    <ol class="small text-secondary ps-3">
-                                        <li>Standar Data merupakan pedoman atribut yang mencakup <strong>Konsep, Definisi, Ukuran, Satuan, dan Klasifikasi Penyajian</strong>.</li>
-                                        <li>Walidata dapat memperbarui database Standar Data kapan saja tanpa terikat siklus tahapan verifikasi.</li>
-                                        <li>Saat Walidata atau Produsen Data menyusun <strong>Perencanaan Data (17 Field)</strong>, memilih kode standar data akan mengisi atribut secara otomatis.</li>
-                                    </ol>
+                            @if(($sdsnLastPage ?? 1) > 1)
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <div class="text-muted small">
+                                    Halaman <strong>{{ $sdsnPage ?? 1 }}</strong> dari <strong>{{ $sdsnLastPage ?? 1 }}</strong> (Total: {{ number_format($sdsnTotal ?? 0, 0, ',', '.') }} data)
                                 </div>
+                                <nav>
+                                    <ul class="pagination pagination-sm mb-0">
+                                        @if(($sdsnPage ?? 1) > 1)
+                                            <li class="page-item"><a class="page-link" href="{{ route('walidata.standar-data.index', ['tab' => 'sdsn', 'sdsn_search' => $sdsnSearch ?? '', 'sdsn_page' => ($sdsnPage ?? 1) - 1]) }}">&laquo; Sebelumnya</a></li>
+                                        @else
+                                            <li class="page-item disabled"><span class="page-link">&laquo; Sebelumnya</span></li>
+                                        @endif
+                                        <li class="page-item active"><span class="page-link">{{ $sdsnPage ?? 1 }}</span></li>
+                                        @if(($sdsnPage ?? 1) < ($sdsnLastPage ?? 1))
+                                            <li class="page-item"><a class="page-link" href="{{ route('walidata.standar-data.index', ['tab' => 'sdsn', 'sdsn_search' => $sdsnSearch ?? '', 'sdsn_page' => ($sdsnPage ?? 1) + 1]) }}">Berikutnya &raquo;</a></li>
+                                        @else
+                                            <li class="page-item disabled"><span class="page-link">Berikutnya &raquo;</span></li>
+                                        @endif
+                                    </ul>
+                                </nav>
                             </div>
+                            @endif
                         </div>
                     </div><!-- End Tab Content -->
                 </div>

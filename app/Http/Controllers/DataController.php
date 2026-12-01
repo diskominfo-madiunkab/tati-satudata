@@ -150,7 +150,6 @@ class DataController extends Controller
             $countSetuju = Data::where('opd_id', auth()->user()->opd_id)->whereNotIn('status_id', [Data::STATUS_DRAFT, Data::STATUS_TOLAK])->count();
             $countTolak = Data::where('opd_id', auth()->user()->opd_id)->where('status_id', Data::STATUS_TOLAK)->count();
 
-            return view('pages.contents.produsen.indexdata', compact('data', 'draft', 'tahun', 'opd', 'status', 'countDraft', 'countSetuju', 'countTolak'));
             if ($request->ajax()) {
                 $query =
                     DB::table('data')
@@ -190,7 +189,7 @@ class DataController extends Controller
                     ->make(true);
             }
 
-            return view('pages.contents.produsen.indexdata', compact('data', 'draft', 'tahun', 'opd', 'status'));
+            return view('pages.contents.produsen.indexdata', compact('data', 'draft', 'tahun', 'opd', 'status', 'countDraft', 'countSetuju', 'countTolak'));
         }
     }
 
@@ -447,8 +446,20 @@ class DataController extends Controller
         $tahun = MasterTahun::where('is_active', 1)->get();
         $standarDataList = \App\Models\StandarData::select('id', 'kode', 'konsep', 'definisi', 'ukuran', 'satuan', 'klasifikasi')
             ->whereNotNull('konsep')
-            ->take(300)
             ->get();
+
+        // Referensi Indikator Pembangunan (API Bappenas data.go.id idCategory=1401)
+        $referensiIp = \Illuminate\Support\Facades\Cache::remember('bappenas_ip_create_list', 3600, function () {
+            try {
+                $resIp = Http::timeout(5)->get('https://data.go.id/api/reference/detail', ['idCategory' => 1401]);
+                if ($resIp->successful() && isset($resIp->json()['data'])) {
+                    return array_slice($resIp->json()['data'], 0, 300);
+                }
+            } catch (\Throwable $th) {
+                // fallback below
+            }
+            return [];
+        });
 
         // get e-walidata
         try {
@@ -464,27 +475,18 @@ class DataController extends Controller
             $sipd = [];
         }
 
-        // Database Referensi Indikator Pembangunan (Bappenas / Satu Data Indonesia & Permendagri)
+        // Fallback Referensi Indikator jika API E-Walidata SIPD tidak merespons
         if (empty($sipd) || !is_array($sipd)) {
             $sipd = [
                 ['kodeindikator' => '1.01.000001', 'uraian_indikator' => 'Asrama sekolah', 'satuan' => 'Unit', 'bidangurusan' => '1.01 - URUSAN PEMERINTAHAN BIDANG PENDIDIKAN'],
                 ['kodeindikator' => '1.01.000002', 'uraian_indikator' => 'Asrama sekolah yang perlu direhabilitasi', 'satuan' => 'Unit', 'bidangurusan' => '1.01 - URUSAN PEMERINTAHAN BIDANG PENDIDIKAN'],
-                ['kodeindikator' => '1.01.000003', 'uraian_indikator' => 'Asrama sekolah yang layak', 'satuan' => 'Unit', 'bidangurusan' => '1.01 - URUSAN PEMERINTAHAN BIDANG PENDIDIKAN'],
-                ['kodeindikator' => '1.01.000004', 'uraian_indikator' => 'Asrama sekolah yang rusak sedang/berat', 'satuan' => 'Unit', 'bidangurusan' => '1.01 - URUSAN PEMERINTAHAN BIDANG PENDIDIKAN'],
-                ['kodeindikator' => '1.01.000005', 'uraian_indikator' => 'Bahan Ajar Bahasa Daerah Kewenangan Kabupaten/Kota yang tersusun', 'satuan' => 'Dokumen', 'bidangurusan' => '1.01 - URUSAN PEMERINTAHAN BIDANG PENDIDIKAN'],
-                ['kodeindikator' => '1.01.000006', 'uraian_indikator' => 'Bahasa dan Sastra daerah Kewenangan Kabupaten/Kota', 'satuan' => 'Bahasa', 'bidangurusan' => '1.01 - URUSAN PEMERINTAHAN BIDANG PENDIDIKAN'],
-                ['kodeindikator' => '1.01.000007', 'uraian_indikator' => 'Bangunan Ruang Perpustakaan SD/MI', 'satuan' => 'Unit', 'bidangurusan' => '1.01 - URUSAN PEMERINTAHAN BIDANG PENDIDIKAN'],
-                ['kodeindikator' => '1.01.000008', 'uraian_indikator' => 'Buku Koleksi Perpustakaan SD/MI', 'satuan' => 'Eksemplar', 'bidangurusan' => '1.01 - URUSAN PEMERINTAHAN BIDANG PENDIDIKAN'],
                 ['kodeindikator' => '1.02.000001', 'uraian_indikator' => 'Persentase Rumah Sakit Terakreditasi', 'satuan' => '%', 'bidangurusan' => '1.02 - URUSAN PEMERINTAHAN BIDANG KESEHATAN'],
                 ['kodeindikator' => '1.02.000002', 'uraian_indikator' => 'Persentase Puskesmas Terakreditasi', 'satuan' => '%', 'bidangurusan' => '1.02 - URUSAN PEMERINTAHAN BIDANG KESEHATAN'],
-                ['kodeindikator' => '1.02.000003', 'uraian_indikator' => 'Angka Kematian Ibu (AKI)', 'satuan' => 'per 100.000 KH', 'bidangurusan' => '1.02 - URUSAN PEMERINTAHAN BIDANG KESEHATAN'],
-                ['kodeindikator' => '1.02.000004', 'uraian_indikator' => 'Angka Kematian Bayi (AKB)', 'satuan' => 'per 1.000 KH', 'bidangurusan' => '1.02 - URUSAN PEMERINTAHAN BIDANG KESEHATAN'],
                 ['kodeindikator' => '1.03.000001', 'uraian_indikator' => 'Persentase Panjang Jalan Kabupaten dalam Kondisi Mantap', 'satuan' => '%', 'bidangurusan' => '1.03 - PEKERJAAN UMUM DAN PENATAAN RUANG'],
-                ['kodeindikator' => '1.03.000002', 'uraian_indikator' => 'Rasio Jaringan Irigasi Kondisi Baik', 'satuan' => '%', 'bidangurusan' => '1.03 - PEKERJAAN UMUM DAN PENATAAN RUANG'],
             ];
         }
 
-        return view('pages.contents.walidata.createdata', compact('data_tahun', 'opd', 'data', 'sumber', 'tahun', 'sipd', 'standarDataList'));
+        return view('pages.contents.walidata.createdata', compact('data_tahun', 'opd', 'data', 'sumber', 'tahun', 'sipd', 'standarDataList', 'referensiIp'));
     }
 
     public function fetch_data_sipd(Request $request)
@@ -557,8 +559,32 @@ class DataController extends Controller
             $sumberRef = implode(', ', $sumberRef);
         }
 
-        $klasifikasiData = $request->input('klasifikasi_data', ($request->data_prioritas == 1 ? 'Prioritas' : 'Non-Prioritas'));
-        $dataPrioritas = ($klasifikasiData === 'Prioritas' || $request->data_prioritas == 1) ? 1 : 0;
+        $rawKlasifikasi = trim((string) $request->input('klasifikasi_data', ''));
+        $isPrioritas = (strcasecmp($rawKlasifikasi, 'Prioritas') === 0) || ((string) $request->input('data_prioritas') === '1');
+        $klasifikasiData = $isPrioritas ? 'Prioritas' : 'Non-Prioritas';
+        $dataPrioritas = $isPrioritas ? 1 : 0;
+
+        $namaStandar = $request->input('nama_standar');
+        $kodeStandar = $request->input('kode_standar_data');
+        $konsep = $request->input('konsep');
+        $definisi = $request->input('definisi');
+        $ukuran = $request->input('ukuran');
+        $satuan = $request->input('satuan');
+        $klasifikasiPenyajian = $request->input('klasifikasi_penyajian');
+
+        if (!empty($namaStandar)) {
+            $matchedStandar = \App\Models\StandarData::where('konsep', $namaStandar)
+                ->orWhere('kode', $kodeStandar)
+                ->first();
+            if ($matchedStandar) {
+                $kodeStandar = $kodeStandar ?: $matchedStandar->kode;
+                $konsep = $konsep ?: $matchedStandar->konsep;
+                $definisi = $definisi ?: $matchedStandar->definisi;
+                $ukuran = $ukuran ?: $matchedStandar->ukuran;
+                $satuan = $satuan ?: $matchedStandar->satuan;
+                $klasifikasiPenyajian = $klasifikasiPenyajian ?: $matchedStandar->klasifikasi;
+            }
+        }
 
         $create = Data::create([
             'kode_ddd' => $request->kode_ddd,
@@ -570,12 +596,13 @@ class DataController extends Controller
             'sumber_referensi' => $sumberRef,
             'klasifikasi_data' => $klasifikasiData,
             'data_prioritas' => $dataPrioritas,
-            'kode_standar_data' => $request->kode_standar_data,
-            'konsep' => $request->konsep,
-            'definisi' => $request->definisi,
-            'ukuran' => $request->ukuran,
-            'satuan' => $request->satuan,
-            'klasifikasi_penyajian' => $request->klasifikasi_penyajian,
+            'kode_standar_data' => $kodeStandar,
+            'nama_standar' => $namaStandar,
+            'konsep' => $konsep,
+            'definisi' => $definisi,
+            'ukuran' => $ukuran,
+            'satuan' => $satuan,
+            'klasifikasi_penyajian' => $klasifikasiPenyajian,
             'jadwal_pemutakhiran' => $request->jadwal_pemutakhiran,
             'periode_data' => $request->periode_data ?: $request->jadwal_pemutakhiran,
             'kategori_rad' => $request->kategori_rad,
@@ -837,8 +864,15 @@ class DataController extends Controller
             $sumberRef = implode(', ', $sumberRef);
         }
 
-        $klasifikasiData = $request->input('klasifikasi_data', ($request->data_prioritas == 1 ? 'Prioritas' : 'Non-Prioritas'));
-        $dataPrioritas = ($klasifikasiData === 'Prioritas' || $request->data_prioritas == 1) ? 1 : 0;
+        $rawKlasifikasi = trim((string) $request->input('klasifikasi_data', ''));
+        if ($request->filled('klasifikasi_data') || $request->filled('data_prioritas')) {
+            $isPrioritas = (strcasecmp($rawKlasifikasi, 'Prioritas') === 0) || ((string) $request->input('data_prioritas') === '1');
+            $klasifikasiData = $isPrioritas ? 'Prioritas' : 'Non-Prioritas';
+            $dataPrioritas = $isPrioritas ? 1 : 0;
+        } else {
+            $klasifikasiData = $data->klasifikasi_data ?: ($data->data_prioritas == 1 ? 'Prioritas' : 'Non-Prioritas');
+            $dataPrioritas = $data->data_prioritas;
+        }
 
         $updatePayload = [
             'nama_data' => (Auth::check() && Auth::user()->role_id == '3') ? $data->nama_data : $cleanNamaData,
@@ -860,6 +894,7 @@ class DataController extends Controller
             $updatePayload['klasifikasi_data'] = $klasifikasiData;
             $updatePayload['data_prioritas'] = $dataPrioritas;
         }
+        if ($request->has('nama_standar')) $updatePayload['nama_standar'] = $request->nama_standar;
         if ($request->filled('kode_standar_data')) $updatePayload['kode_standar_data'] = $request->kode_standar_data;
         if ($request->filled('konsep')) $updatePayload['konsep'] = $request->konsep;
         if ($request->filled('definisi')) $updatePayload['definisi'] = $request->definisi;

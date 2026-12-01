@@ -16,8 +16,10 @@ class UpdownloadController extends Controller
 
     public function proses_upload(Request $request)
     {
+        $isPanduan = $request->input('type') === 'PANDUAN';
+
         $this->validate($request, [
-            'document' => 'required|mimes:xlsx,xls',
+            'document' => $isPanduan ? 'required|mimes:pdf|max:51200' : 'required|mimes:xlsx,xls,pdf|max:20480',
             'keterangan' => 'required',
             'type' => 'required',
         ]);
@@ -26,6 +28,14 @@ class UpdownloadController extends Controller
         $nama_file = date('Ymd') . '-' . $upload->getClientOriginalName();
         $path = $upload->storeAs('public/templates', $nama_file);
 
+        if ($isPanduan) {
+            $panduanDir = public_path('panduan');
+            if (!is_dir($panduanDir)) {
+                mkdir($panduanDir, 0755, true);
+            }
+            @copy(storage_path('app/' . $path), $panduanDir . '/buku-panduan-portal-satu-data.pdf');
+        }
+
         Document::create([
             'document' => $nama_file,
             'path' => $path,
@@ -33,7 +43,7 @@ class UpdownloadController extends Controller
             'type' => $request->type,
         ]);
 
-        return redirect('/upload-download');
+        return redirect('/upload-download')->with('success', $isPanduan ? 'Buku Panduan Portal berhasil diperbarui!' : 'File berhasil diunggah!');
     }
 
     public function destroy($id)

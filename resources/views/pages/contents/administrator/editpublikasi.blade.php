@@ -100,19 +100,6 @@
                             </div>
                         </div>
 
-                        <div class="row mb-3">
-                            <label for="frekuensi" class="col-sm-3 col-form-label fw-bold">Frekuensi Terbit</label>
-                            <div class="col-sm-9">
-                                <select class="form-select @error('frekuensi') is-invalid @enderror" id="frekuensi" name="frekuensi">
-                                    <option value="Tahunan" {{ old('frekuensi', $publikasi->frekuensi) == 'Tahunan' ? 'selected' : '' }}>Tahunan</option>
-                                    <option value="Semesteran" {{ old('frekuensi', $publikasi->frekuensi) == 'Semesteran' ? 'selected' : '' }}>Semesteran</option>
-                                    <option value="Triwulanan" {{ old('frekuensi', $publikasi->frekuensi) == 'Triwulanan' ? 'selected' : '' }}>Triwulanan</option>
-                                    <option value="Bulanan" {{ old('frekuensi', $publikasi->frekuensi) == 'Bulanan' ? 'selected' : '' }}>Bulanan</option>
-                                    <option value="Insidental" {{ old('frekuensi', $publikasi->frekuensi) == 'Insidental' ? 'selected' : '' }}>Insidental</option>
-                                </select>
-                            </div>
-                        </div>
-
                         <div class="row mb-3" id="group_image">
                             <label for="image" class="col-sm-3 col-form-label fw-bold">Gambar Sampul</label>
                             <div class="col-sm-9">
@@ -145,17 +132,6 @@
                                 <div class="form-text text-muted">Biarkan kosong jika tidak ingin mengubah file PDF. Maksimal 10MB.</div>
                                 @error('pdf')
                                 <div class="invalid-feedback d-block">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
-                            <label for="content" class="col-sm-3 col-form-label fw-bold">Konten / Ringkasan</label>
-                            <div class="col-sm-9">
-                                <textarea class="tinymce-editor form-control @error('content') is-invalid @enderror"
-                                    id="content" name="content" rows="6" placeholder="Masukkan Ringkasan Isi Buku Publikasi">{{ old('content', $publikasi->content) }}</textarea>
-                                @error('content')
-                                <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
                         </div>

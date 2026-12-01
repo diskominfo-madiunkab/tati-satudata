@@ -209,8 +209,9 @@
 
     <section class="dataset-detail-area pt-40 pb-70">
         <div class="container">
+            <br>
             <!-- Card 1: Detail Dataset Overview & Quick Download -->
-            <div class="card card-detail-modern p-3 p-md-5 mb-4 border-0">
+            <div class="card card-detail-modern p-3 p-md-5 mb-4 mt-2 border-0">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 pb-3 border-bottom">
                     <div class="flex-grow-1 w-100">
                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -683,11 +684,11 @@
                                                 <label for="interpretasi"
                                                     class="col-sm-2 col-form-label">Interpretasi</label>
                                                 <div class="col-sm-10">
-                                                    <input id="interpretasi" name="interpretasi" type="text"
+                                                    <textarea id="interpretasi" name="interpretasi"
                                                         class="form-control {{ isset($interpretasi) ? ($interpretasi->accepted ? 'is-valid' : 'is-invalid') : '' }}"
+                                                        style="min-height: 95px; resize: vertical;"
                                                         placeholder="Interpretasi"
-                                                        value="{{ old('interpretasi', optional($getmeta->indikator)->interpretasi) }}"
-                                                        readonly>
+                                                        readonly>{{ old('interpretasi', optional($getmeta->indikator)->interpretasi) }}</textarea>
                                                 </div>
                                             </div>
 

@@ -21,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Laravolt\Indonesia\Models\Province;
@@ -724,22 +725,44 @@ class PengumpulanController extends Controller
             ->when(auth()->user()->hasAnyRole('produsen'), fn($q) => $q->where('opd_id', auth()->user()->opd_id))
             ->findOrFail($id);
 
-        $request->validate([
+        $hasExistingMetodeImage = $data->indikator && Str::startsWith((string) $data->indikator->metode, 'public/');
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'nama' => 'required',
             'konsep' => 'required',
             'definisi' => 'required',
             'interpretasi' => 'required',
+            'metode' => $hasExistingMetodeImage ? 'nullable' : 'required_without:metode_image',
             'ukuran' => 'required',
             'satuan' => 'required',
-            'metode_image' => 'nullable|image'
+            'klasifikasi_penyajian' => 'required',
+            'komposit' => 'required',
+            'publikasi_indikator_pembangun' => 'required',
+            'nama_indikator_pembangun' => 'required',
+            'nama_variabel_pembangun' => 'required',
+            'level_estimasi' => 'required',
+            'umum' => 'required',
+            'metode_image' => 'nullable|image',
         ], [
             'nama.required' => 'Nama Indikator wajib diisi.',
             'konsep.required' => 'Konsep wajib diisi.',
             'definisi.required' => 'Definisi wajib diisi.',
             'interpretasi.required' => 'Interpretasi wajib diisi.',
+            'metode.required_without' => 'Metode / Rumus Penghitungan wajib diisi.',
             'ukuran.required' => 'Ukuran wajib diisi.',
             'satuan.required' => 'Satuan wajib diisi.',
+            'klasifikasi_penyajian.required' => 'Klasifikasi wajib diisi.',
+            'komposit.required' => 'Apakah Indikator Komposit wajib dipilih.',
+            'publikasi_indikator_pembangun.required' => 'Publikasi ketersediaan indikator pembangun wajib diisi.',
+            'nama_indikator_pembangun.required' => 'Nama Indikator Pembangun wajib diisi.',
+            'nama_variabel_pembangun.required' => 'Nama Variabel Pembangun wajib diisi.',
+            'level_estimasi.required' => 'Level Estimasi wajib diisi.',
+            'umum.required' => 'Apakah Indikator Dapat Diakses Umum wajib dipilih.',
         ]);
+
+        if ($validator->fails()) {
+            Alert::error('Gagal Menyimpan', 'Masih ada isian Metadata Indikator yang kosong. Seluruh atribut metadata wajib diisi!');
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
 
         $formData = $request->all();
         if ($request->hasFile('metode_image')) {
@@ -835,23 +858,40 @@ class PengumpulanController extends Controller
         $data = Data::when(auth()->user()->hasAnyRole('produsen'), fn($q) => $q->where('opd_id', auth()->user()->opd_id))
             ->findOrFail($id);
 
-        $request->validate([
+        $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
             'nama' => 'required',
             'alias' => 'required',
             'konsep' => 'required',
             'definisi' => 'required',
+            'referensi_pemilihan' => 'required',
+            'referensi_waktu' => 'required',
             'tipe_data' => 'required',
             'ukuran' => 'required',
             'satuan' => 'required',
+            'klasifikasi_isian' => 'required',
+            'aturan_validasi' => 'required',
+            'kalimat_pertanyaan' => 'required',
+            'umum' => 'required',
         ], [
             'nama.required' => 'Nama Variabel wajib diisi.',
             'alias.required' => 'Alias wajib diisi.',
             'konsep.required' => 'Konsep wajib diisi.',
             'definisi.required' => 'Definisi wajib diisi.',
-            'tipe_data.required' => 'Tipe Data wajib diisi.',
+            'referensi_pemilihan.required' => 'Referensi Pemilihan wajib diisi.',
+            'referensi_waktu.required' => 'Referensi Waktu wajib diisi.',
+            'tipe_data.required' => 'Tipe Data wajib dipilih.',
             'ukuran.required' => 'Ukuran wajib diisi.',
             'satuan.required' => 'Satuan wajib diisi.',
+            'klasifikasi_isian.required' => 'Klasifikasi Isian wajib diisi.',
+            'aturan_validasi.required' => 'Aturan Validasi wajib diisi.',
+            'kalimat_pertanyaan.required' => 'Kalimat Pertanyaan wajib diisi.',
+            'umum.required' => 'Apakah Variabel Dapat Diakses Umum wajib dipilih.',
         ]);
+
+        if ($validator->fails()) {
+            Alert::error('Gagal Menyimpan', 'Masih ada isian Metadata Variabel yang kosong. Seluruh atribut metadata wajib diisi!');
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
 
         $data->variabel()->updateOrCreate(
             ['data_id' => $data->id],

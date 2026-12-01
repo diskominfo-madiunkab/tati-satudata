@@ -85,65 +85,46 @@
                             <div class="tab-pane active" id="tab-draft">
                                 <div class="card">
 
-                                    <div class="card-body">
-                                        <h5 class="card-title">Filter Data</h5>
-
-                                        <div class="row mb-3">
-                                            <div class="row">
-                                                <div class="col-md-6">
-                                                    <select id="tahun" name="tahun" class="form-select select2"
-                                                        aria-label="Default select example">
-                                                        @php
-                                                            $year = date('Y');
-                                                        @endphp
-                                                        </option>
-                                                        <option value="">Semua Tahun</option>
-                                                        @foreach ($tahun as $th)
-                                                            <option value="{{ $th->tahun }}">{{ $th->tahun }}</option>
-                                                        @endforeach
-                                                    </select>
+                                    <div class="card-body py-3">
+                                        <div class="row g-3 align-items-center">
+                                            <div class="col-md-4">
+                                                <label for="tahun" class="form-label small fw-semibold text-muted mb-1">Filter Tahun Data</label>
+                                                <select id="tahun" name="tahun" class="form-select select2" aria-label="Filter Tahun">
+                                                    <option value="">Semua Tahun</option>
+                                                    @foreach ($tahun as $th)
+                                                        <option value="{{ $th->tahun }}">{{ $th->tahun }}</option>
+                                                    @endforeach
+                                                </select>
+                                            </div>
+                                            @if (isset($status) && $status === '1')
+                                                <div class="col-md-8 d-flex justify-content-md-end align-items-end">
+                                                    <form id="berita-acara" action="{{ url('/data_produsen/export-pdf') }}" target="_blank" class="mb-0">
+                                                        <input type="hidden" name="tahun" id="tahunUnduhBeritaAcara" value="">
+                                                        <button type="button" class="btn btn-success" onclick="confirmBeritacara('berita-acara')">
+                                                            <i class="bi bi-download me-1"></i> Unduh Berita Acara
+                                                        </button>
+                                                    </form>
                                                 </div>
-                                                @if (isset($status) && $status === '1')
-                                                    <div class="col-md-6 d-flex justify-content-end">
-                                                        <form style="margin-bottom: 30px" id="berita-acara"
-                                                            action="{{ url('/data_produsen/export-pdf') }}" target="_blank">
-                                                            <input type="hidden" name="tahun" id="tahunUnduhBeritaAcara"
-                                                                value="">
-                                                            <button type="button" class="btn btn-success"
-                                                                onclick="confirmBeritacara('berita-acara')"><i
-                                                                    class="bi bi-download"></i>
-                                                                Unduh
-                                                                Berita Acara</button>
-                                                        </form>
-                                                        <div class="modal fade" id="beritaacara" tabindex="-1">
-                                                            <div class="modal-dialog">
-                                                                <div class="modal-content">
-                                                                    <div class="modal-header">
-                                                                        <h5 class="modal-title">Unduh Berita Acara</h5>
-                                                                        <button type="button" class="btn-close"
-                                                                            data-bs-dismiss="modal"
-                                                                            aria-label="Close"></button>
-                                                                    </div>
-                                                                    <div class="modal-body">
-                                                                        Anda belum bisa mengunduh berita acara
-                                                                        dikarenakan masih ada DATA
-                                                                        yang
-                                                                        berstatus DRAFT
-                                                                    </div>
-                                                                    <div class="modal-footer">
-                                                                        <button type="button" class="btn btn-danger"
-                                                                            data-bs-dismiss="modal">
-                                                                            Close
-                                                                        </button>
-
-                                                                    </div>
-                                                                </div>
-                                                            </div>
+                                            @endif
+                                        </div>
+                                        @if (isset($status) && $status === '1')
+                                            <div class="modal fade" id="beritaacara" tabindex="-1">
+                                                <div class="modal-dialog">
+                                                    <div class="modal-content">
+                                                        <div class="modal-header">
+                                                            <h5 class="modal-title">Unduh Berita Acara</h5>
+                                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                                                        </div>
+                                                        <div class="modal-body">
+                                                            Anda belum bisa mengunduh berita acara dikarenakan masih ada DATA yang berstatus DRAFT
+                                                        </div>
+                                                        <div class="modal-footer">
+                                                            <button type="button" class="btn btn-danger" data-bs-dismiss="modal">Close</button>
                                                         </div>
                                                     </div>
-                                                @endif
+                                                </div>
                                             </div>
-                                        </div>
+                                        @endif
                                     </div>
                                 </div>
                                 <div id='data-kosong' style="display:none;">

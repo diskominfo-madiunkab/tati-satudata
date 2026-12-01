@@ -24,17 +24,21 @@
                     <div class="card-body">
                         <h5 class="card-title">Daftar Data Penyebarluasan</h5>
 
+                        @php
+                            $cntSiapPub = \App\Models\Data::where('status_id', \App\Models\Data::STATUS_SIAP_PUBLIKASI)->count();
+                            $cntTerpub = \App\Models\Data::where('status_id', \App\Models\Data::STATUS_TERPUBLIKASI)->count();
+                        @endphp
                         <ul class="nav nav-tabs nav-tabs-bordered d-flex text-center" role="tablist">
                             <li class="nav-item flex-fill" role="presentation">
                                 <a href="{{ route('publikasi.index') }}"
                                     class="nav-link {{ isset($status) && $status == 'publikasi' ? 'active' : '' }} w-100"
-                                    id="verifikasi-tab"><i class="bi bi-send"></i> Siap Dipublikasi</a>
+                                    id="verifikasi-tab"><i class="bi bi-send"></i> Siap Dipublikasi <span class="badge bg-primary ms-1">{{ $cntSiapPub }}</span></a>
                             </li>
 
                             <li class="nav-item flex-fill" role="presentation">
                                 <a href="{{ route('publikasi.terpublikasi') }}"
                                     class="nav-link w-100 {{ isset($status) && $status == 'terpublikasi' ? 'active' : '' }}"
-                                    id="lengkap-tab"><i class="bi bi-send-check"></i> Terpublikasi</a>
+                                    id="lengkap-tab"><i class="bi bi-send-check"></i> Terpublikasi <span class="badge bg-success ms-1">{{ $cntTerpub }}</span></a>
                             </li>
                         </ul>
 

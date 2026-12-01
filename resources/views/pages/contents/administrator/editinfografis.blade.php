@@ -85,19 +85,6 @@
                         </div>
 
                         <div class="row mb-3">
-                            <label for="tableau" class="col-sm-3 col-form-label fw-bold">URL Tableau (Opsional)</label>
-                            <div class="col-sm-9">
-                                <textarea name="tableau" id="tableau" rows="2"
-                                    class="form-control @error('tableau') is-invalid @enderror"
-                                    placeholder="https://public.tableau.com/views/...">{{ old('tableau', $infografis->tableau) }}</textarea>
-                                <div class="form-text text-muted">Boleh dikosongkan jika infografis hanya gambar statis / carousel.</div>
-                                @error('tableau')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
-
-                        <div class="row mb-3">
                             <label for="content" class="col-sm-3 col-form-label fw-bold">Deskripsi & Pembahasan <span class="text-danger">*</span></label>
                             <div class="col-sm-9">
                                 <textarea class="tinymce-editor form-control @error('content') is-invalid @enderror"

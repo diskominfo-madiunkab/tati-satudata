@@ -30,23 +30,29 @@ $role = auth()->user()->hasAnyRole('produsen') ? 'produsen' : 'walidata';
                     <p>Halaman ini berisi daftar data yang berstatus siap publikasi.</p>
                     @endif
 
+                    @php
+                        $opdIdProdusen = auth()->user()->opd_id;
+                        $cntVerifProd = \App\Models\Data::where('opd_id', $opdIdProdusen)->where('status_id', \App\Models\Data::STATUS_PROSES_VERIFIKASI)->count();
+                        $cntRevisiProd = \App\Models\Data::where('opd_id', $opdIdProdusen)->where('status_id', \App\Models\Data::STATUS_REVISI)->count();
+                        $cntSesuaiProd = \App\Models\Data::where('opd_id', $opdIdProdusen)->whereIn('status_id', [\App\Models\Data::STATUS_SIAP_PUBLIKASI, \App\Models\Data::STATUS_TERPUBLIKASI])->count();
+                    @endphp
                     <ul class="nav nav-tabs nav-tabs-bordered d-flex text-center" role="tablist">
                         <li class="nav-item flex-fill" role="presentation">
                             <a href="/data_produsen/verifikasi"
                                 class="nav-link {{isset($status) && $status == 'pemeriksaan' ? 'active' : ''}} w-100"
-                                id="verifikasi-tab"><i class="bi bi-pencil"></i> Proses Verifikasi</a>
+                                id="verifikasi-tab"><i class="bi bi-pencil"></i> Proses Verifikasi <span class="badge bg-primary ms-1">{{ $cntVerifProd }}</span></a>
                         </li>
 
                         <li class="nav-item flex-fill" role="presentation">
                             <a href="/data_produsen/verifikasi/revisi"
                                 class="nav-link w-100 {{isset($status) && $status == 'revisi' ? 'active' : ''}}"
-                                id="lengkap-tab"><i class="bi bi-x-circle"></i> Revisi</a>
+                                id="lengkap-tab"><i class="bi bi-x-circle"></i> Revisi <span class="badge bg-warning text-dark ms-1">{{ $cntRevisiProd }}</span></a>
                         </li>
 
                         <li class="nav-item flex-fill" role="presentation">
                             <a href="/data_produsen/verifikasi/siap-publikasi"
                                 class="nav-link w-100 {{isset($status) && $status == 'siap-publikasi' ? 'active' : ''}}"
-                                id="lengkap-tab"><i class="bi bi-check-lg"></i> Telah Sesuai</a>
+                                id="lengkap-tab"><i class="bi bi-check-lg"></i> Telah Sesuai <span class="badge bg-success ms-1">{{ $cntSesuaiProd }}</span></a>
                         </li>
                     </ul>
 

@@ -48,6 +48,11 @@ class HomeController extends Controller
 
     public function dashboardAdmin(Request $request)
     {
+        return redirect('/opd');
+    }
+
+    public function dashboardAdminLegacy(Request $request)
+    {
 
         $tahun = MasterTahun::where('is_active', 1)->get();
         $selectedTahun = $request->input('tahun', '');
@@ -207,7 +212,22 @@ class HomeController extends Controller
             ->orderByRaw('opds.nama_opd asc, status.status asc')
             ->get();
 
-        return view('pages.contents.walidata.rekap-opd', ['opdData' => $opdData, 'opds' => $opds, 'allOpds' => $allOpds, 'years' => $years]);
+        $prioritasQuery = Data::where('data_prioritas', 1);
+        if (!empty($selectedYear)) {
+            $prioritasQuery->where('tahun', $selectedYear);
+        }
+        if (!empty($opdId) && $opdId != '-1') {
+            $prioritasQuery->where('opd_id', $opdId);
+        }
+        $totalDataPrioritas = $prioritasQuery->count();
+
+        return view('pages.contents.walidata.rekap-opd', [
+            'opdData' => $opdData,
+            'opds' => $opds,
+            'allOpds' => $allOpds,
+            'years' => $years,
+            'totalDataPrioritas' => $totalDataPrioritas,
+        ]);
     }
 
     public function dashboardRekapOPDExcel(Request $request)

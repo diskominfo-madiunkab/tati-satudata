@@ -15,7 +15,8 @@
 
 <section class="tentang-area pt-50 pb-70 bg-light">
     <div class="container">
-        <div class="card shadow-sm border-0 rounded-3 p-4 p-md-5 bg-white">
+        <br>
+        <div class="card shadow-sm border-0 rounded-3 p-4 p-md-5 mt-2 bg-white">
             <h3 class="fw-bold text-dark mb-4 border-bottom pb-3">Tentang Satu Data Kabupaten Madiun</h3>
 
             <p class="text-secondary leading-relaxed fs-6" style="text-align: justify;">

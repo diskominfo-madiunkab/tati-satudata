@@ -72,8 +72,9 @@
 
 <section class="katalog-area pt-40 pb-50 bg-light">
     <div class="container">
+        <br>
         <!-- Filter Card -->
-        <div class="card shadow-sm border-0 mb-4 rounded-3">
+        <div class="card shadow-sm border-0 mb-4 mt-2 rounded-3">
             <div class="card-body p-4">
                 <form method="GET" action="{{ route('dataset') }}">
                     <div class="row g-3 align-items-end">

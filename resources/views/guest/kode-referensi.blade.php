@@ -15,26 +15,32 @@
 
 <section class="kode-referensi-area pt-50 pb-70 bg-light">
     <div class="container">
-        <!-- Navigation Tabs -->
-        <ul class="nav nav-pills nav-fill mb-4 bg-white p-2 rounded-3 shadow-sm" role="tablist">
+        <br>
+        <!-- Navigation Tabs (5 Tab Terpisah) -->
+        <ul class="nav nav-pills nav-fill mb-4 mt-2 bg-white p-2 rounded-3 shadow-sm gap-1" role="tablist">
             <li class="nav-item" role="presentation">
                 <a class="nav-link {{ $tab == 'wilayah' ? 'active' : '' }}" href="{{ route('guest.kode-referensi', ['tab' => 'wilayah']) }}">
-                    <i class="fas fa-map-marked-alt me-2"></i> Kode Wilayah Kecamatan (15)
+                    <i class="fas fa-map-marked-alt me-1"></i> Kode Wilayah Kecamatan (15)
                 </a>
             </li>
             <li class="nav-item" role="presentation">
                 <a class="nav-link {{ $tab == 'desa' ? 'active' : '' }}" href="{{ route('guest.kode-referensi', ['tab' => 'desa']) }}">
-                    <i class="fas fa-city me-2"></i> Kode Wilayah Desa / Kelurahan
+                    <i class="fas fa-city me-1"></i> Kode Wilayah Desa / Kelurahan
                 </a>
             </li>
             <li class="nav-item" role="presentation">
                 <a class="nav-link {{ $tab == 'puskesmas' ? 'active' : '' }}" href="{{ route('guest.kode-referensi', ['tab' => 'puskesmas']) }}">
-                    <i class="fas fa-hospital me-2"></i> Kode Referensi Puskesmas
+                    <i class="fas fa-hospital me-1"></i> Kode Referensi Puskesmas
+                </a>
+            </li>
+            <li class="nav-item" role="presentation">
+                <a class="nav-link {{ $tab == 'ip' ? 'active' : '' }}" href="{{ route('guest.kode-referensi', ['tab' => 'ip']) }}">
+                    <i class="fas fa-chart-bar me-1"></i> Kode Referensi IP
                 </a>
             </li>
             <li class="nav-item" role="presentation">
                 <a class="nav-link {{ $tab == 'sdsn' ? 'active' : '' }}" href="{{ route('guest.kode-referensi', ['tab' => 'sdsn']) }}">
-                    <i class="fas fa-book me-2"></i> Standar SDSN & Bappenas
+                    <i class="fas fa-book me-1"></i> SDSN
                 </a>
             </li>
         </ul>
@@ -44,7 +50,7 @@
             <div class="card-body p-3">
                 <form action="{{ route('guest.kode-referensi') }}" method="GET" class="d-flex gap-2">
                     <input type="hidden" name="tab" value="{{ $tab }}">
-                    <input type="text" name="search" class="form-control" placeholder="{{ $tab == 'sdsn' ? 'Cari standar data SDSN BPS (nama data, konsep, definisi)...' : 'Cari nama atau kode referensi...' }}" value="{{ $search }}">
+                    <input type="text" name="search" class="form-control" placeholder="{{ $tab == 'sdsn' ? 'Cari standar data SDSN BPS (nama data, konsep, definisi)...' : ($tab == 'ip' ? 'Cari kode atau nama indikator pembangunan...' : 'Cari nama atau kode referensi...') }}" value="{{ $search }}">
                     <button type="submit" class="btn btn-primary px-4"><i class="fas fa-search me-1"></i> Cari</button>
                     @if($search)
                         <a href="{{ route('guest.kode-referensi', ['tab' => $tab]) }}" class="btn btn-outline-secondary"><i class="fas fa-redo"></i></a>
@@ -55,18 +61,29 @@
 
         <!-- Tab 1: Kecamatan -->
         @if($tab == 'wilayah')
+        <div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 d-flex align-items-start gap-3">
+            <div class="bg-success text-white rounded-3 p-2 px-3 mt-1"><i class="fas fa-balance-scale"></i></div>
+            <div>
+                <div class="text-uppercase fw-bold small text-success mb-1">Dasar Hukum Acuan</div>
+                <div class="small text-dark">
+                    Permendagri Nomor 58 Tahun 2021 &bull; Keputusan Menteri Dalam Negeri Nomor 100.1.1-6117 Tahun 2022 &bull; Keputusan Menteri Dalam Negeri Nomor 050-145 Tahun 2022 tentang Pemberian dan Pemutakhiran Kode, Data Wilayah Administrasi Pemerintahan dan Pulau (Rujukan Resmi Bappenas / <code>data.go.id/reference</code>).
+                </div>
+            </div>
+        </div>
         <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
-            <div class="card-header bg-white py-3 border-0">
+            <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <h5 class="fw-bold mb-0 text-dark"><i class="fas fa-map-marker-alt text-primary me-2"></i>Daftar Kode Wilayah Kecamatan (Kabupaten Madiun - 35.19)</h5>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle">Total: {{ count($districts) }} Kecamatan</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-dark">
                         <tr>
                             <th style="width: 60px;" class="text-center">No</th>
-                            <th class="text-center" style="width: 150px;">Kode Kemendagri / Bappenas</th>
+                            <th class="text-center" style="width: 130px;">Kode Kab/Kota</th>
+                            <th class="text-center" style="width: 120px;">Kode Provinsi</th>
+                            <th class="text-center" style="width: 160px;">Kode Kecamatan</th>
                             <th>Nama Kecamatan</th>
-                            <th class="text-center">Provinsi / Kabupaten</th>
                             <th class="text-center">Status</th>
                         </tr>
                     </thead>
@@ -74,14 +91,15 @@
                         @forelse($districts as $index => $district)
                         <tr>
                             <td class="text-center text-muted">{{ $index + 1 }}</td>
-                            <td class="text-center"><span class="badge bg-primary fs-6">{{ $district->code }}</span></td>
+                            <td class="text-center font-monospace small">{{ $district->kode_kabkota ?? '35.19' }}</td>
+                            <td class="text-center font-monospace small">{{ $district->kode_provinsi ?? '35' }}</td>
+                            <td class="text-center"><span class="badge bg-primary font-monospace fs-6">{{ $district->code }}</span></td>
                             <td class="fw-bold text-dark">{{ $district->name }}</td>
-                            <td class="text-center small text-muted">Jawa Timur / Kabupaten Madiun</td>
                             <td class="text-center"><span class="badge bg-success">Standar Nasional</span></td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="5" class="text-center py-4 text-muted">Data kecamatan tidak ditemukan.</td>
+                            <td colspan="6" class="text-center py-4 text-muted">Data kecamatan tidak ditemukan.</td>
                         </tr>
                         @endforelse
                     </tbody>
@@ -92,6 +110,15 @@
 
         <!-- Tab 2: Desa / Kelurahan -->
         @if($tab == 'desa')
+        <div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 d-flex align-items-start gap-3">
+            <div class="bg-success text-white rounded-3 p-2 px-3 mt-1"><i class="fas fa-balance-scale"></i></div>
+            <div>
+                <div class="text-uppercase fw-bold small text-success mb-1">Dasar Hukum Acuan</div>
+                <div class="small text-dark">
+                    Keputusan Menteri Dalam Negeri Nomor 100.1.1-6117 Tahun 2022 &bull; Keputusan Menteri Dalam Negeri Nomor 050-145 Tahun 2022. Digit ke-7 pada kode wilayah menentukan tipe wilayah: <strong>1 = Kelurahan</strong>, <strong>2 = Desa</strong>.
+                </div>
+            </div>
+        </div>
         <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
             <div class="card-header bg-white py-3 border-0 d-flex justify-content-between align-items-center">
                 <h5 class="fw-bold mb-0 text-dark"><i class="fas fa-home text-primary me-2"></i>Daftar Kode Wilayah Desa / Kelurahan</h5>
@@ -110,12 +137,20 @@
                     </thead>
                     <tbody>
                         @forelse($villages as $index => $village)
+                        @php
+                            $cleanVillageCode = preg_replace('/\D/', '', (string) $village->code);
+                            $digit7 = substr($cleanVillageCode, 6, 1);
+                            $tipeWilayah = $digit7 === '1' ? 'Kelurahan' : ($digit7 === '2' ? 'Desa' : 'Desa / Kelurahan');
+                            $kecName = ucwords(strtolower(str_ireplace('KEBON SARI', 'Kebonsari', (string) ($village->district_name ?? '-'))));
+                        @endphp
                         <tr>
                             <td class="text-center text-muted">{{ $villages->firstItem() + $index }}</td>
                             <td class="text-center"><span class="badge bg-secondary font-monospace">{{ $village->code }}</span></td>
                             <td class="fw-bold text-dark">{{ $village->name }}</td>
-                            <td class="text-muted"><span class="badge bg-light text-dark border">{{ $village->district_name ?? '-' }}</span></td>
-                            <td class="text-center"><span class="badge bg-info text-dark">Desa / Kelurahan</span></td>
+                            <td class="text-muted"><span class="badge bg-light text-dark border">{{ $kecName }}</span></td>
+                            <td class="text-center">
+                                <span class="badge {{ $tipeWilayah === 'Kelurahan' ? 'bg-primary' : 'bg-info text-dark' }}">{{ $tipeWilayah }}</span>
+                            </td>
                         </tr>
                         @empty
                         <tr>
@@ -135,6 +170,15 @@
 
         <!-- Tab 3: Puskesmas -->
         @if($tab == 'puskesmas')
+        <div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 d-flex align-items-start gap-3">
+            <div class="bg-success text-white rounded-3 p-2 px-3 mt-1"><i class="fas fa-balance-scale"></i></div>
+            <div>
+                <div class="text-uppercase fw-bold small text-success mb-1">Dasar Hukum Acuan</div>
+                <div class="small text-dark">
+                    Keputusan Menteri Kesehatan RI Nomor <strong>HK.01.07/MENKES/2099/2023</strong> tentang Data Pusat Kesehatan Masyarakat Teregistrasi (26 Puskesmas di Kabupaten Madiun).
+                </div>
+            </div>
+        </div>
         <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
             <div class="card-header bg-white py-3 border-0">
                 <h5 class="fw-bold mb-0 text-dark"><i class="fas fa-clinic-medical text-primary me-2"></i>Daftar Kode Referensi Puskesmas Kabupaten Madiun</h5>
@@ -176,8 +220,119 @@
         </div>
         @endif
 
-        <!-- Tab 4: Standar SDSN & Bappenas -->
+        <!-- Tab 4: Kode Referensi Indikator Pembangunan (Bappenas data.go.id/reference) -->
+        @if($tab == 'ip')
+        <div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 d-flex align-items-start gap-3">
+            <div class="bg-success text-white rounded-3 p-2 px-3 mt-1"><i class="fas fa-balance-scale"></i></div>
+            <div>
+                <div class="text-uppercase fw-bold small text-success mb-1">Dasar Hukum Acuan</div>
+                <div class="small text-dark">
+                    {{ $ipMeta['regulation'] }} &bull; Tanggal Rilis: <strong>{{ $ipMeta['release_date'] }}</strong> (Sumber API: <code>data.go.id/reference</code>).
+                </div>
+            </div>
+        </div>
+        <div class="card shadow-sm border-0 rounded-3 overflow-hidden mb-4">
+            <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h5 class="fw-bold mb-0 text-dark">
+                        <i class="fas fa-chart-bar text-primary me-2"></i>Kode Referensi Indikator Pembangunan (Bappenas)
+                    </h5>
+                    <small class="text-muted">Tarikan langsung dari API Portal Satu Data Indonesia (data.go.id/reference)</small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                        <i class="fas fa-sync-alt me-1"></i> API data.go.id
+                    </span>
+                    <span class="badge bg-secondary">Total: {{ number_format($ipTotal, 0, ',', '.') }} Indikator</span>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width: 50px;" class="text-center">No</th>
+                            <th class="text-center" style="width: 130px;">Kode Indikator</th>
+                            <th style="min-width: 220px;">Nama Indikator</th>
+                            <th class="text-center" style="width: 110px;">Parent/Child</th>
+                            <th style="min-width: 280px;">Definisi</th>
+                            <th style="min-width: 240px;">Rumus Perhitungan</th>
+                            <th class="text-center" style="width: 110px;">Satuan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($ipData as $index => $item)
+                        @php
+                            $rowNumIp = (($ipPage - 1) * 15) + $index + 1;
+                        @endphp
+                        <tr>
+                            <td class="text-center text-muted small">{{ $rowNumIp }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">{{ $item['KodeIndikator'] ?? '-' }}</span>
+                            </td>
+                            <td class="fw-bold text-dark small">{{ $item['NamaIndikator'] ?? '-' }}</td>
+                            <td class="text-center">
+                                <span class="badge {{ ($item['Parent/Child'] ?? '') === 'Parent' ? 'bg-info text-dark' : 'bg-light text-dark border' }}">
+                                    {{ $item['Parent/Child'] ?? '-' }}
+                                </span>
+                            </td>
+                            <td class="small text-muted">{{ $item['Definisi'] ?? '-' }}</td>
+                            <td class="small text-muted">{{ $item['RumusPerhitungan'] ?? '-' }}</td>
+                            <td class="text-center"><span class="badge bg-light text-dark border">{{ $item['Satuan'] ?? '-' }}</span></td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="fas fa-search fa-2x mb-2 text-muted"></i>
+                                <p class="mb-0">Data Kode Referensi Indikator Pembangunan tidak ditemukan atau koneksi API sedang tidak tersedia.</p>
+                            </td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if($ipLastPage > 1)
+            <div class="card-footer bg-white p-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="small text-muted">
+                    Menampilkan halaman <strong>{{ $ipPage }}</strong> dari <strong>{{ $ipLastPage }}</strong> (Total: {{ number_format($ipTotal, 0, ',', '.') }} data)
+                </span>
+                <nav aria-label="IP Pagination">
+                    <ul class="pagination pagination-sm mb-0">
+                        @if($ipPage > 1)
+                        <li class="page-item">
+                            <a class="page-link" href="{{ route('guest.kode-referensi', ['tab' => 'ip', 'search' => $search, 'ip_page' => $ipPage - 1]) }}">&laquo; Sebelumnya</a>
+                        </li>
+                        @else
+                        <li class="page-item disabled"><span class="page-link">&laquo; Sebelumnya</span></li>
+                        @endif
+
+                        <li class="page-item active"><span class="page-link">{{ $ipPage }}</span></li>
+
+                        @if($ipPage < $ipLastPage)
+                        <li class="page-item">
+                            <a class="page-link" href="{{ route('guest.kode-referensi', ['tab' => 'ip', 'search' => $search, 'ip_page' => $ipPage + 1]) }}">Berikutnya &raquo;</a>
+                        </li>
+                        @else
+                        <li class="page-item disabled"><span class="page-link">Berikutnya &raquo;</span></li>
+                        @endif
+                    </ul>
+                </nav>
+            </div>
+            @endif
+        </div>
+        @endif
+
+        <!-- Tab 5: Standar Data Statistik Nasional (SDSN BPS) -->
         @if($tab == 'sdsn')
+        <div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 d-flex align-items-start gap-3">
+            <div class="bg-success text-white rounded-3 p-2 px-3 mt-1"><i class="fas fa-balance-scale"></i></div>
+            <div>
+                <div class="text-uppercase fw-bold small text-success mb-1">Dasar Hukum Acuan</div>
+                <div class="small text-dark">
+                    Peraturan Badan Pusat Statistik Nomor 4 Tahun 2020 tentang Petunjuk Teknis Standar Data Statistik (Sumber API: <code>dna.web.bps.go.id/api/documentation</code>).
+                </div>
+            </div>
+        </div>
         <div class="card shadow-sm border-0 rounded-3 overflow-hidden mb-4">
             <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>

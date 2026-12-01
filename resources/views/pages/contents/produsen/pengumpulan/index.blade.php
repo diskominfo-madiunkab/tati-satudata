@@ -30,17 +30,26 @@ $role = auth()->user()->hasAnyRole('produsen') ? 'produsen' : 'walidata';
                     <h5 class="card-title">Daftar Pengumpulan Data</h5>
 
 
+                    @php
+                        $isProdusenRole = auth()->user()->hasAnyRole('produsen');
+                        $cntPengumpulan = \App\Models\Data::whereIn('status_id', [\App\Models\Data::STATUS_SETUJU_STANDART_DATA])
+                            ->when($isProdusenRole, fn($q) => $q->where('opd_id', auth()->user()->opd_id))
+                            ->count();
+                        $cntLengkap = \App\Models\Data::whereIn('status_id', [\App\Models\Data::STATUS_PROSES_VERIFIKASI, \App\Models\Data::STATUS_REVISI, \App\Models\Data::STATUS_SIAP_PUBLIKASI, \App\Models\Data::STATUS_TERPUBLIKASI])
+                            ->when($isProdusenRole, fn($q) => $q->where('opd_id', auth()->user()->opd_id))
+                            ->count();
+                    @endphp
                     <ul class="nav nav-tabs nav-tabs-bordered d-flex text-center" role="tablist">
                         <li class="nav-item flex-fill" role="presentation">
                             <a href="/data_{{$role}}/pengumpulan"
                                 class="nav-link w-100 {{$status == 'pengumpulan' ? 'active' : ''}}"
-                                id="pengumpulan-tab"><i class="bi bi-folder"></i> Proses Pengumpulan</a>
+                                id="pengumpulan-tab"><i class="bi bi-folder"></i> Proses Pengumpulan <span class="badge bg-primary ms-1">{{ $cntPengumpulan }}</span></a>
                         </li>
 
                         <li class="nav-item flex-fill" role="presentation">
                             <a href="/data_{{$role}}/pengumpulan/lengkap"
                                 class="nav-link w-100 {{isset($status) && $status == 'lengkap' ? 'active' : ''}}"
-                                id="lengkap-tab"><i class="bi bi-check-all"></i> Telah Lengkap</a>
+                                id="lengkap-tab"><i class="bi bi-check-all"></i> Telah Lengkap <span class="badge bg-success ms-1">{{ $cntLengkap }}</span></a>
                         </li>
                     </ul>
 

@@ -15,8 +15,9 @@
 
 <section class="publikasi-area pt-50 pb-70 bg-light">
     <div class="container">
+        <br>
         <!-- Tabs Navigasi: Publikasi & Jadwal Rencana Terbit -->
-        <ul class="nav nav-pills nav-fill mb-4 bg-white p-2 rounded-3 shadow-sm border" role="tablist">
+        <ul class="nav nav-pills nav-fill mb-4 mt-2 bg-white p-2 rounded-3 shadow-sm border" role="tablist">
             <li class="nav-item" role="presentation">
                 <button class="nav-link active fw-bold" id="buku-tab" data-bs-toggle="pill" data-bs-target="#tab-buku" type="button" role="tab">
                     <i class="fas fa-book-open me-2"></i> Daftar Buku Publikasi
@@ -126,35 +127,38 @@
                             <thead class="table-dark">
                                 <tr>
                                     <th style="width: 50px;" class="text-center">No</th>
-                                    <th>Judul Rencana Publikasi</th>
-                                    <th>Instansi / Produsen Penyusun</th>
-                                    <th class="text-center">Tahun Data</th>
-                                    <th class="text-center">Estimasi Jadwal Terbit</th>
-                                    <th class="text-center">Frekuensi</th>
+                                    <th>Judul Publikasi</th>
+                                    <th>Produsen Data</th>
+                                    <th class="text-center">Tahun</th>
+                                    <th class="text-center">Jadwal Rencana Terbit</th>
+                                    <th class="text-center">Jadwal Terbit</th>
                                     <th class="text-center">Status</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 @php $rowNumber = 1; @endphp
 
-                                {{-- PublikasiGuest status Belum Terbit --}}
+                                {{-- PublikasiGuest (baik Terbit maupun Belum Terbit) --}}
                                 @foreach($rencanaPublikasi as $item)
                                 <tr>
                                     <td class="text-center text-muted">{{ $rowNumber++ }}</td>
                                     <td>
                                         <div class="fw-bold text-dark">{{ $item->title }}</div>
-                                        @if($item->content)
-                                            <div class="small text-muted">{{ Str::limit(strip_tags($item->content), 90) }}</div>
-                                        @endif
                                     </td>
                                     <td class="small fw-semibold text-muted">{{ $item->opd->nama_opd ?? $item->instansi ?? 'Pemerintah Kab. Madiun' }}</td>
                                     <td class="text-center"><span class="badge bg-secondary">{{ $item->tahun ?: date('Y') }}</span></td>
                                     <td class="text-center small">
-                                        <strong>{{ $item->jadwal_rencana_terbit ?: ($item->jadwal_terbit ?: '-') }}</strong>
+                                        <strong>{{ $item->jadwal_rencana_terbit ?: '-' }}</strong>
                                     </td>
-                                    <td class="text-center"><span class="badge bg-light text-dark border">{{ $item->frekuensi ?: 'Tahunan' }}</span></td>
+                                    <td class="text-center small">
+                                        <strong>{{ $item->jadwal_terbit ?: '-' }}</strong>
+                                    </td>
                                     <td class="text-center">
-                                        <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i> Belum Terbit</span>
+                                        @if($item->status === 'Belum Terbit')
+                                            <span class="badge bg-warning text-dark"><i class="fas fa-clock me-1"></i> Belum Terbit</span>
+                                        @else
+                                            <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i> Terbit</span>
+                                        @endif
                                     </td>
                                 </tr>
                                 @endforeach
@@ -165,16 +169,15 @@
                                     <td class="text-center text-muted">{{ $rowNumber++ }}</td>
                                     <td>
                                         <div class="fw-bold text-dark">{{ $jadwal->judul_buku }}</div>
-                                        @if($jadwal->deskripsi)
-                                            <div class="small text-muted">{{ Str::limit($jadwal->deskripsi, 90) }}</div>
-                                        @endif
                                     </td>
                                     <td class="small fw-semibold text-muted">{{ $jadwal->penyusun ?: 'Pemerintah Kab. Madiun' }}</td>
                                     <td class="text-center"><span class="badge bg-secondary">{{ $jadwal->tahun }}</span></td>
                                     <td class="text-center small">
                                         <strong>{{ $jadwal->rencana_terbit ? \Carbon\Carbon::parse($jadwal->rencana_terbit)->translatedFormat('d F Y') : '-' }}</strong>
                                     </td>
-                                    <td class="text-center"><span class="badge bg-light text-dark border">{{ $jadwal->frekuensi_terbit ?: 'Tahunan' }}</span></td>
+                                    <td class="text-center small">
+                                        <strong>{{ $jadwal->status_terbit == 'Terbit' && $jadwal->updated_at ? \Carbon\Carbon::parse($jadwal->updated_at)->translatedFormat('d F Y') : '-' }}</strong>
+                                    </td>
                                     <td class="text-center">
                                         @if($jadwal->status_terbit == 'Terbit')
                                             <span class="badge bg-success"><i class="fas fa-check-circle me-1"></i> Terbit</span>

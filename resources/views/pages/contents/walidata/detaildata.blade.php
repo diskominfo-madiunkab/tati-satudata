@@ -198,7 +198,24 @@
                                             <input type="text" class="form-control" value="{{ $data->kategori_rad ?? '-' }}" disabled>
                                         </div>
                                     </div>
-                                    @if($data->konsep || $data->definisi)
+                                    <div class="row mb-3">
+                                        <label class="col-sm-2 col-form-label">Klasifikasi Data</label>
+                                        <div class="col-sm-10">
+                                            <input type="text" class="form-control" value="{{ $data->klasifikasi_data ?: ($data->data_prioritas == 1 ? 'Prioritas' : 'Non-Prioritas') }}" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <label class="col-sm-2 col-form-label">Nama Standar</label>
+                                        <div class="col-sm-10">
+                                            <input type="text" class="form-control" value="{{ $data->nama_standar ?? '-' }}" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <label class="col-sm-2 col-form-label">Kode Standar Data</label>
+                                        <div class="col-sm-10">
+                                            <input type="text" class="form-control" value="{{ $data->kode_standar_data ?? '-' }}" disabled>
+                                        </div>
+                                    </div>
                                     <div class="row mb-3">
                                         <label class="col-sm-2 col-form-label">Konsep</label>
                                         <div class="col-sm-10">
@@ -212,12 +229,23 @@
                                         </div>
                                     </div>
                                     <div class="row mb-3">
-                                        <label class="col-sm-2 col-form-label">Ukuran / Satuan</label>
+                                        <label class="col-sm-2 col-form-label">Ukuran</label>
                                         <div class="col-sm-10">
-                                            <input type="text" class="form-control" value="{{ ($data->ukuran ?? '-') . ' / ' . ($data->satuan ?? '-') }}" disabled>
+                                            <input type="text" class="form-control" value="{{ $data->ukuran ?? '-' }}" disabled>
                                         </div>
                                     </div>
-                                    @endif
+                                    <div class="row mb-3">
+                                        <label class="col-sm-2 col-form-label">Satuan</label>
+                                        <div class="col-sm-10">
+                                            <input type="text" class="form-control" value="{{ $data->satuan ?? '-' }}" disabled>
+                                        </div>
+                                    </div>
+                                    <div class="row mb-3">
+                                        <label class="col-sm-2 col-form-label">Klasifikasi Penyajian</label>
+                                        <div class="col-sm-10">
+                                            <input type="text" class="form-control" value="{{ $data->klasifikasi_penyajian ?? '-' }}" disabled>
+                                        </div>
+                                    </div>
 
                                 </form>
                             </div>

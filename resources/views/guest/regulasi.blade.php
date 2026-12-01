@@ -41,8 +41,9 @@
 
 <section class="regulasi-area pt-50 pb-70 bg-light">
     <div class="container">
+        <br>
         <!-- Filter Card -->
-        <div class="card shadow-sm border mb-4 rounded-3">
+        <div class="card shadow-sm border mb-4 mt-2 rounded-3">
             <div class="card-body p-4">
                 <form action="{{ route('guest.regulasi') }}" method="GET">
                     <div class="row g-3 align-items-end">

@@ -8,15 +8,16 @@
                 <i class="fas fa-images text-info"></i> Satu Data Kabupaten Madiun
             </div>
             <h1 class="page-banner-title">Infografis Satu Data</h1>
-            <p class="page-banner-subtitle">Menampilkan Koleksi Infografis dan Visualisasi dari dataset yang telah dikumpulkan pada Portal Satu Data Kabupaten Madiun</p>
+            <p class="page-banner-subtitle">Menampilkan Koleksi Infografis dari dataset yang telah dikumpulkan pada Portal Satu Data Kabupaten Madiun</p>
         </div>
     </div>
 </div>
 
 <section class="infografis-area pt-50 pb-70 bg-light">
     <div class="container">
+        <br>
         <!-- Search Filter -->
-        <div class="card shadow-sm border mb-4 rounded-3">
+        <div class="card shadow-sm border mb-4 mt-2 rounded-3">
             <div class="card-body p-4">
                 <form action="{{ route('guest.infografis') }}" method="GET">
                     <div class="row g-3 align-items-end">

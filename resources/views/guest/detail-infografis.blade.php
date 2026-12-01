@@ -60,7 +60,8 @@
 
 <section class="detail-infografis-area pt-40 pb-70 bg-light">
     <div class="container">
-        <div class="card shadow-sm border-0 rounded-3 p-4 bg-white mb-4">
+        <br>
+        <div class="card shadow-sm border-0 rounded-3 p-4 bg-white mb-4 mt-2">
             <!-- Metadata Info -->
             <div class="d-flex flex-wrap align-items-center justify-content-between pb-3 mb-4 border-bottom text-muted small">
                 <div>

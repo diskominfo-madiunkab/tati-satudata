@@ -51,7 +51,19 @@
                             </div>
                         </div>
 
-                        <form action="{{ route('simpan-variabel', $data->id) }}" method="POST">
+                        @if ($errors->any())
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <strong><i class="bi bi-exclamation-triangle-fill me-1"></i> Gagal Menyimpan!</strong> Seluruh isian Metadata Variabel wajib diisi. Mohon lengkapi field berikut:
+                                <ul class="mb-0 mt-1 small">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        @endif
+
+                        <form action="{{ route('simpan-variabel', $data->id) }}" method="POST" id="formMetadataVariabel">
                             @csrf
                             @if ($existingData > 0)
                                 <div class="row mb-3">
@@ -552,3 +564,62 @@
         </div>
     </section>
 @endsection
+
+@push('js')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const infoMap = {
+        'nama variabel': 'Informasi yang ingin dikumpulkan dalam suatu penyelenggaraan kegiatan statistik',
+        'alias': 'Penamaan lain yang biasanya dapat digunakan untuk mengidentifikasi suatu variabel.',
+        'konsep': 'Rancangan, ide, atau pengertian tentang sesuatu',
+        'definisi': 'Rumusan tentang ruang lingkup dan ciri-ciri suatu konsep yang menjadi pokok pembicaraan atau studi',
+        'referensi pemilihan': 'Referensi pemilihan variabel merupakan sumber rujukan yang digunakan sebagai acuan dalam melakukan penentuan dan penggunaan variabel. Acuan ini dapat berupa acuan internasional agar dapat menjadi bagian dari data internasional, atau referensi dari peraturan serta kebutuhan pemerintah dalam rangka melakukan evaluasi maupun penyusunan program.',
+        'referensi waktu': 'Referensi waktu variabel merupakan batasan waktu yang menggambarkan nilai variabel yang dikumpulkan. Batasan waktu ini merupakan acuan waktu yang tercakup dalam satuan variabel yang dikumpulkan tersebut.',
+        'tipe data': 'Tipe data merupakan jenis tipe data yang biasa dikenal dalam bahasa pemrograman dan komputer yang digunakan sebagai bentuk klasifikasi data untuk mempermudah kategori dalam bahasa pemrograman (Integer, Float, Char, String, dsb)',
+        'ukuran': 'Ukuran adalah unit yang digunakan dalam pengukuran jumlah, kadar, atau cakupan',
+        'satuan': 'Satuan yang dimaksud merupakan besaran tertentu dalam data yang digunakan untuk mengukur atau menakar sebagai sebuah keseluruhan.',
+        'klasifikasi isian': 'Klasifikasi merupakan penggolongan Data secara sistematis ke dalam kelompok atau kategori berdasarkan kriteria yang ditetapkan oleh Pembina data statistik atau dibakukan secara luas.',
+        'aturan validasi': 'Aturan validasi (rule validation) dari pengisian variabel merupakan syarat dan ketentuan yang harus dipenuhi oleh variabel terkait, umumnya jika dihubungkan dengan item variabel lain yang dikumpulkan dalam satu kegiatan statistik terkait.',
+        'kalimat pertanyaan': 'Kalimat pertanyaan merupakan kalimat yang digunakan dalam instrument penelitian untuk memperoleh nilai variabel yang diharapkan.',
+        'dapat diakses umum': 'Pilih Ya jika Variabel Dapat Diakses Umum. Pilih Tidak jika Variabel Tidak Dapat Diakses Umum'
+    };
+
+    const form = document.getElementById('formMetadataVariabel');
+    if (form) {
+        form.querySelectorAll('label.col-form-label').forEach(function (label) {
+            const rawText = label.textContent.replace(/\s+/g, ' ').trim().toLowerCase();
+            for (const [key, desc] of Object.entries(infoMap)) {
+                if (rawText.includes(key)) {
+                    if (!label.querySelector('.bi-info-circle, .bi-info-circle-fill')) {
+                        const icon = document.createElement('i');
+                        icon.className = 'bi bi-info-circle-fill text-dark ms-1';
+                        icon.style.cursor = 'pointer';
+                        icon.setAttribute('data-bs-toggle', 'tooltip');
+                        icon.setAttribute('data-bs-trigger', 'hover click');
+                        icon.setAttribute('data-bs-placement', 'top');
+                        icon.setAttribute('title', desc);
+                        label.appendChild(icon);
+                    } else {
+                        const existingIcon = label.querySelector('.bi-info-circle, .bi-info-circle-fill');
+                        existingIcon.setAttribute('title', desc);
+                        existingIcon.setAttribute('data-bs-trigger', 'hover click');
+                        existingIcon.style.cursor = 'pointer';
+                    }
+                    break;
+                }
+            }
+        });
+
+        form.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="radio"]), textarea, select').forEach(function (el) {
+            el.setAttribute('required', 'required');
+        });
+    }
+
+    if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+        document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+            new bootstrap.Tooltip(el, { trigger: 'hover click', container: 'body' });
+        });
+    }
+});
+</script>
+@endpush

@@ -61,8 +61,20 @@
                             // dd($getdata);
                         @endphp
 
+                        @if ($errors->any())
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <strong><i class="bi bi-exclamation-triangle-fill me-1"></i> Gagal Menyimpan!</strong> Seluruh isian Metadata Indikator wajib diisi. Mohon lengkapi field berikut:
+                                <ul class="mb-0 mt-1 small">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        @endif
+
                         <form action="{{ route('simpan-indikator', $data->id) }}" method="POST"
-                            enctype="multipart/form-data">
+                            enctype="multipart/form-data" id="formMetadataIndikator">
                             @csrf
                             @if ($existingData > 0)
                                 <div class="row mb-3">
@@ -792,18 +804,60 @@
 
 @push('js')
     <script>
-        // $(function () {
-        //         $('section.no-komposit-section').hide();
-        //         $('section.komposit-section').hide();
-        //         $('input[name="komposit"]').change(function () {
-        //             if ($('input[name="komposit"]:checked').val() == 1) {
-        //                 $('section.komposit-section').show();
-        //                 $('section.no-komposit-section').hide();
-        //             } else {
-        //                 $('section.komposit-section').hide();
-        //                 $('section.no-komposit-section').show();
-        //             }
-        //         }).trigger('change');
-        //     })
+        document.addEventListener('DOMContentLoaded', function () {
+            const infoMap = {
+                'nama indikator': 'Nama atau istilah yang digunakan untuk menyebut suatu nilai hasil dari penghitungan variabel',
+                'konsep': 'Rancangan, ide, atau pengertian tentang sesuatu',
+                'definisi': 'Penjelasan tentang data yang memberi batas atau membedakan secara jelas arti dan cakupan data tertentu dengan data yang lain',
+                'interpretasi': 'Interpretasi diartikan sebagai tafsiran, penjelasan, makna, arti, kesan, pendapat, atau pandangan teoritis terhadap suatu objek yang dihasilkan dari pemikiran mendalam',
+                'metode': 'Metode atau rumus penghitungan indikator merupakan prosedur atau cara yang ditempuh untuk menghitung suatu indikator yang dihasilkan dalam kegiatan statistik',
+                'ukuran': 'Ukuran adalah unit yang digunakan dalam pengukuran jumlah, kadar, atau cakupan',
+                'satuan': 'Satuan yang dimaksud merupakan besaran tertentu dalam data yang digunakan untuk mengukur atau menakar sebagai sebuah keseluruhan.',
+                'klasifikasi': 'Klasifikasi merupakan penggolongan Data secara sistematis ke dalam kelompok atau kategori berdasarkan kriteria yang ditetapkan oleh Pembina data statistik atau dibakukan secara luas.',
+                'indikator komposit': 'Pilih Ya jika Indikator merupakan Indikator Komposit. Pilih Tidak jika Indikator bukan merupakan Indikator Komposit',
+                'publikasi ketersediaan': 'Judul publikasi utama yang memuat indikator dimaksud sebagai konten publikasi',
+                'nama indikator pembangun': 'Indikator pembangun merupakan suatu indikator yang menjadi subkomponen dalam penghitungan indikator komposit',
+                'nama variabel pembangun': 'Nama-nama variabel yang digunakan untuk menghasilkan suatu nilai indikator',
+                'level estimasi': 'Level terendah dari penyajian indikator yang dihasilkan dari kegiatan statistik terkait (nasional, provinsi, kabupaten/kota, kecamatan, desa/kelurahan, rumah tangga, atau individu).',
+                'dapat diakses umum': 'Pilih Ya jika Indikator Dapat Diakses Umum. Pilih Tidak jika Indikator Tidak Dapat Diakses Umum'
+            };
+
+            const form = document.getElementById('formMetadataIndikator');
+            if (form) {
+                form.querySelectorAll('label.col-form-label').forEach(function (label) {
+                    const rawText = label.textContent.replace(/\s+/g, ' ').trim().toLowerCase();
+                    for (const [key, desc] of Object.entries(infoMap)) {
+                        if (rawText.includes(key)) {
+                            if (!label.querySelector('.bi-info-circle, .bi-info-circle-fill')) {
+                                const icon = document.createElement('i');
+                                icon.className = 'bi bi-info-circle-fill text-dark ms-1';
+                                icon.style.cursor = 'pointer';
+                                icon.setAttribute('data-bs-toggle', 'tooltip');
+                                icon.setAttribute('data-bs-trigger', 'hover click');
+                                icon.setAttribute('data-bs-placement', 'top');
+                                icon.setAttribute('title', desc);
+                                label.appendChild(icon);
+                            } else {
+                                const existingIcon = label.querySelector('.bi-info-circle, .bi-info-circle-fill');
+                                existingIcon.setAttribute('title', desc);
+                                existingIcon.setAttribute('data-bs-trigger', 'hover click');
+                                existingIcon.style.cursor = 'pointer';
+                            }
+                            break;
+                        }
+                    }
+                });
+
+                form.querySelectorAll('input:not([type="hidden"]):not([type="file"]):not([type="radio"]):not([name="metode"]), textarea:not([name="metode"]), select').forEach(function (el) {
+                    el.setAttribute('required', 'required');
+                });
+            }
+
+            if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+                document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) {
+                    new bootstrap.Tooltip(el, { trigger: 'hover click', container: 'body' });
+                });
+            }
+        });
     </script>
 @endpush

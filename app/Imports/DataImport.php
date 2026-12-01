@@ -46,25 +46,52 @@ class DataImport implements ToModel, WithHeadingRow, WithMultipleSheets
             // Alert::error('error', 'Data dengan nama ' . $row['Nama Data']  . '  sudah terdapat pada sistem');
             throw new \Exception('Data dengan nama ' . $row['Nama Data'] . '  sudah terdapat pada sistem');
         }
-        $jadwalRilis = Carbon::createFromFormat('d-m-Y', $row['Jadwal Rilis'])->format('Y-m-d');
-        if ($row['Data Prioritas'] === 'Ya') {
-            $dataPrioritas = 1;
+        $jadwalRilisRaw = $row['Jadwal Rilis'] ?? null;
+        if (is_numeric($jadwalRilisRaw)) {
+            $jadwalRilis = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($jadwalRilisRaw)->format('Y-m-d');
+        } elseif (!empty($jadwalRilisRaw)) {
+            try {
+                $jadwalRilis = Carbon::createFromFormat('d-m-Y', trim((string) $jadwalRilisRaw))->format('Y-m-d');
+            } catch (\Throwable $e) {
+                $jadwalRilis = date('Y-m-d', strtotime((string) $jadwalRilisRaw));
+            }
         } else {
-            $dataPrioritas = 0;
+            $jadwalRilis = date('Y-m-d');
         }
+
+        $klasifikasiRaw = trim((string) ($row['Klasifikasi Data'] ?? ($row['Data Prioritas'] ?? '')));
+        $isPrioritas = in_array(strtolower($klasifikasiRaw), ['ya', 'prioritas', '1', 'true'], true);
+        $dataPrioritas = $isPrioritas ? 1 : 0;
+        $klasifikasiData = $isPrioritas ? 'Prioritas' : 'Non-Prioritas';
+
+        $sumberRef = $row['Sumber Referensi'] ?? ($row['Sumber data'] ?? 'RPJMD');
+        $jadwalPemutakhiran = $row['Jadwal Pemutakhiran'] ?? ($row['Periode Data'] ?? 'Tahunan');
+
         $data = Data::create([
+            'kode_ddd' => $row['Kode DDD'] ?? null,
+            'kode_ddp' => $row['Kode DDP'] ?? null,
             'nama_data' => $row['Nama Data'],
             'opd_id' => $cek_opd->id,
-            'jenis_data' => $row['Jenis Data'],
-            'sumber_data' => $row['Sumber data'],
-            'tahun' => $row['Tahun'],
-            // 'jadwal_rilis'     => \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($row['Jadwal Rilis']),
-            'jadwal_rilis' => $jadwalRilis,
-            'jadwal_pemutakhiran' => $row['Jadwal Pemutakhiran'],
+            'jenis_data' => $row['Jenis Data'] ?? 'Indikator',
+            'sumber_data' => $sumberRef,
+            'sumber_referensi' => $sumberRef,
+            'klasifikasi_data' => $klasifikasiData,
             'data_prioritas' => $dataPrioritas,
+            'nama_standar' => $row['Nama Standar'] ?? null,
+            'kode_standar_data' => $row['Kode Standar Data'] ?? null,
+            'konsep' => $row['Konsep'] ?? null,
+            'definisi' => $row['Definisi'] ?? null,
+            'ukuran' => $row['Ukuran'] ?? null,
+            'satuan' => $row['Satuan'] ?? null,
+            'klasifikasi_penyajian' => $row['Klasifikasi Penyajian'] ?? null,
+            'kategori_rad' => $row['Kategori RAD'] ?? null,
+            'level_data' => $row['Level Data'] ?? 'Kabupaten',
+            'periode_data' => $row['Periode Data'] ?? $jadwalPemutakhiran,
+            'tahun' => $row['Tahun'] ?? date('Y'),
+            'jadwal_rilis' => $jadwalRilis,
+            'jadwal_pemutakhiran' => $jadwalPemutakhiran,
             'status_id' => Data::STATUS_DRAFT,
             'user_id' => auth()->id(),
-
         ]);
 
         // dd($data);

@@ -77,8 +77,9 @@
 
 <section class="katalog-area pt-50 pb-70 bg-light">
     <div class="container">
+        <br>
         <!-- Filter Card -->
-        <div class="card shadow-sm border-0 mb-4 rounded-3">
+        <div class="card shadow-sm border-0 mb-4 mt-2 rounded-3">
             <div class="card-body p-4">
                 <form action="{{ route('guest.katalog') }}" method="GET">
                     <div class="row g-3 align-items-end">
@@ -126,15 +127,21 @@
                         <tr>
                             <th scope="col" style="width: 50px;" class="text-center">No</th>
                             <th scope="col">Nama Data</th>
+                            <th scope="col" style="min-width: 220px;">Definisi</th>
+                            <th scope="col" class="text-center">Satuan</th>
                             <th scope="col">Produsen Data (OPD)</th>
                             <th scope="col" class="text-center">Tahun</th>
                             <th scope="col" class="text-center">Sumber Referensi</th>
                             <th scope="col" class="text-center">Status Terkini</th>
-                            <th scope="col" class="text-center" style="width: 100px;">Aksi</th>
+                            <th scope="col" class="text-center" style="width: 90px;">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($katalog as $index => $item)
+                        @php
+                            $definisiVal = $item->definisi ?: ($item->indikator?->definisi ?: ($item->variabel?->definisi ?: ($item->standar?->definisi ?: '-')));
+                            $satuanVal = $item->satuan ?: ($item->indikator?->satuan ?: ($item->variabel?->satuan ?: ($item->standar?->satuan ?: '-')));
+                        @endphp
                         <tr>
                             <td class="text-center text-muted small">{{ $katalog->firstItem() + $index }}</td>
                             <td>
@@ -145,6 +152,12 @@
                                         <span class="badge bg-danger"><i class="fas fa-star me-1"></i> Prioritas</span>
                                     @endif
                                 </div>
+                            </td>
+                            <td class="small text-muted" title="{{ $definisiVal }}">
+                                {{ \Illuminate\Support\Str::limit($definisiVal, 110) }}
+                            </td>
+                            <td class="text-center small">
+                                <span class="badge bg-light text-dark border">{{ $satuanVal }}</span>
                             </td>
                             <td>
                                 <div class="small fw-semibold">{{ $item->opd ? $item->opd->nama_opd : '-' }}</div>
@@ -164,8 +177,6 @@
                                     <span class="badge bg-warning text-dark"><i class="fas fa-search me-1"></i> Pemeriksaan</span>
                                 @elseif($item->status_id == \App\Models\Data::STATUS_DRAFT)
                                     <span class="badge bg-secondary"><i class="fas fa-file me-1"></i> Perencanaan / Draft</span>
-                                @elseif($item->status_id == \App\Models\Data::STATUS_TOLAK)
-                                    <span class="badge bg-danger"><i class="fas fa-times me-1"></i> Ditolak</span>
                                 @else
                                     <span class="badge bg-light text-dark border">{{ $item->status ? $item->status->status : 'Proses' }}</span>
                                 @endif
@@ -180,7 +191,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="7" class="text-center py-5 text-muted">
+                            <td colspan="9" class="text-center py-5 text-muted">
                                 <i class="fas fa-folder-open fa-3x mb-3 text-muted"></i>
                                 <p class="mb-0">Tidak ada data katalog yang sesuai dengan filter pencarian.</p>
                             </td>

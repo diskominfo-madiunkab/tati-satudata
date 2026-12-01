@@ -11,15 +11,6 @@
             </a>
         </li>
 
-        <li class="nav-heading">Standar Data</li>
-
-        <li class="nav-item">
-            <a class="nav-link {{Str::contains(request()->url(), 'data_produsen/standar-data') ? '' : 'collapsed'}}"
-                href="/data_produsen/standar-data">
-                <i class="bi bi-database"></i><span>Master Standar Data</span>
-            </a>
-        </li>
-
         <li class="nav-heading">Perencanaan Data</li>
 
         <li class="nav-item">

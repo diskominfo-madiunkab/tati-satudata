@@ -595,7 +595,7 @@
                         </a>
                     </li>
                     <li class="sdi-nav-item">
-                        <a class="sdi-nav-link {{ request()->is('geoportal*') ? 'active' : '' }}" href="{{ route('guest.geoportal') }}">
+                        <a class="sdi-nav-link" href="https://geoportal.madiunkab.go.id" target="_blank" rel="noopener noreferrer">
                             Geoportal
                         </a>
                     </li>
@@ -669,7 +669,7 @@
             <a class="sdi-drawer-link {{ request()->is('regulasi*') ? 'active' : '' }}" href="{{ route('guest.regulasi') }}">
                 <i class="fas fa-gavel"></i> <span>Regulasi</span>
             </a>
-            <a class="sdi-drawer-link {{ request()->is('geoportal*') ? 'active' : '' }}" href="{{ route('guest.geoportal') }}">
+            <a class="sdi-drawer-link" href="https://geoportal.madiunkab.go.id" target="_blank" rel="noopener noreferrer">
                 <i class="fas fa-map-marked-alt"></i> <span>Geoportal</span>
             </a>
             <a class="sdi-drawer-link {{ request()->is('tentang*') ? 'active' : '' }}" href="/tentang">
@@ -738,7 +738,7 @@
                             <li><i class="fas fa-angle-right"></i><a href="{{ route('guest.infografis') }}">Infografis</a></li>
                             <li><i class="fas fa-angle-right"></i><a href="{{ route('guest.visualisasi') }}">Visualisasi</a></li>
                             <li><i class="fas fa-angle-right"></i><a href="{{ route('guest.regulasi') }}">Regulasi</a></li>
-                            <li><i class="fas fa-angle-right"></i><a href="{{ route('guest.geoportal') }}">Geoportal</a></li>
+                            <li><i class="fas fa-angle-right"></i><a href="https://geoportal.madiunkab.go.id" target="_blank" rel="noopener noreferrer">Geoportal</a></li>
                         </ul>
                     </div>
                 </div>
@@ -748,12 +748,16 @@
                         @php
                             $day = date("j");
                             $month = date("n");
-                            $year = date("Y"); 
+                            $year = date("Y");
+                            $statHarian = App\Models\Visitor::where('nama','pengunjung')->where('tgl', $day)->where('bln', $month)->where('thn', $year)->sum('jumlah');
+                            $statBulanan = App\Models\Visitor::where('nama','pengunjung')->where('bln', $month)->where('thn', $year)->sum('jumlah');
+                            $statTahunan = App\Models\Visitor::where('nama','pengunjung')->where('thn', $year)->sum('jumlah');
+                            $statTotal = App\Models\Visitor::where('nama','pengunjung')->sum('jumlah');
                         @endphp
-                        <p class="text-white mb-1"><i class="fas fa-user-clock me-2"></i>Hari ini: <strong>{{ App\Models\Visitor::where('nama','pengunjung')->where('tgl', $day)->where('bln', $month)->where('thn', $year)->sum('jumlah') }}</strong></p>
-                        <p class="text-white mb-1"><i class="fas fa-calendar-alt me-2"></i>Bulan ini: <strong>{{ App\Models\Visitor::where('nama','pengunjung')->where('bln', $month)->where('thn', $year)->sum('jumlah') }}</strong></p>
-                        <p class="text-white mb-1"><i class="fas fa-calendar me-2"></i>Tahun {{ date('Y') }}: <strong>{{ App\Models\Visitor::where('nama','pengunjung')->where('thn', $year)->sum('jumlah') }}</strong></p>
-                        <p class="text-white"><i class="fas fa-users me-2"></i>Total: <strong>{{ App\Models\Visitor::where('nama','pengunjung')->sum('jumlah') }}</strong></p>
+                        <p class="text-white mb-1"><i class="fas fa-user-clock me-2"></i>Hari ini: <strong>{{ number_format($statHarian, 0, ',', '.') }}</strong></p>
+                        <p class="text-white mb-1"><i class="fas fa-calendar-alt me-2"></i>Bulan ini: <strong>{{ number_format($statBulanan, 0, ',', '.') }}</strong></p>
+                        <p class="text-white mb-1"><i class="fas fa-calendar me-2"></i>Tahun {{ date('Y') }}: <strong>{{ number_format($statTahunan, 0, ',', '.') }}</strong></p>
+                        <p class="text-white"><i class="fas fa-users me-2"></i>Total: <strong>{{ number_format($statTotal, 0, ',', '.') }}</strong></p>
                     </div>
                 </div>
             </div>

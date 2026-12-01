@@ -19,14 +19,50 @@
                         <h5 class="card-title">Daftar File</h5>
 
 
-                        <a href="" class="btn btn-md btn-warning mb-3 float-right" data-bs-toggle="modal"
-                            data-bs-target="#basicModal">Upload Excel</a>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <a href="" class="btn btn-md btn-warning" data-bs-toggle="modal"
+                                data-bs-target="#basicModal"><i class="bi bi-upload me-1"></i> Upload File / Template</a>
+                            <a href="" class="btn btn-md btn-primary" data-bs-toggle="modal"
+                                data-bs-target="#panduanModal"><i class="bi bi-book me-1"></i> Upload Buku Panduan Portal (PDF)</a>
+                            <a href="/panduan/buku-panduan-portal-satu-data.pdf" target="_blank" class="btn btn-md btn-outline-info">
+                                <i class="bi bi-file-earmark-pdf me-1"></i> Lihat Buku Panduan Aktif
+                            </a>
+                        </div>
+
+                        <!-- Modal Upload Buku Panduan Portal -->
+                        <div class="modal fade" id="panduanModal" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header bg-primary text-white">
+                                        <h5 class="modal-title"><i class="bi bi-book me-2"></i>Upload Buku Panduan Portal (PDF)</h5>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <form action="/upload-proses" method="POST" enctype="multipart/form-data">
+                                            @csrf
+                                            <input type="hidden" name="type" value="PANDUAN">
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">File Buku Panduan (PDF)</label>
+                                                <input type="file" name="document" class="form-control" accept=".pdf" required>
+                                                <div class="form-text text-muted">File PDF yang diunggah akan langsung menggantikan Buku Panduan Portal aktif yang diunduh oleh Walidata & Produsen Data.</div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label fw-bold">Keterangan / Versi Panduan</label>
+                                                <textarea class="form-control" name="keterangan" rows="2" placeholder="Contoh: Buku Panduan Portal Satu Data Tahun 2026" required>Buku Panduan Portal Satu Data</textarea>
+                                            </div>
+                                            <button class="btn btn-primary w-100" type="submit"><i class="bi bi-cloud-upload me-1"></i> Unggah & Terbitkan Buku Panduan</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Table with stripped rows -->
                         <div class="modal fade" id="basicModal" tabindex="-1">
                             <div class="modal-dialog">
                                 <div class="modal-content">
                                     <div class="modal-header">
-                                        <h5 class="modal-title">Upload Excel</h5>
+                                        <h5 class="modal-title">Upload File / Template</h5>
                                         <button type="button" class="btn-close" data-bs-dismiss="modal"
                                             aria-label="Close"></button>
                                     </div>

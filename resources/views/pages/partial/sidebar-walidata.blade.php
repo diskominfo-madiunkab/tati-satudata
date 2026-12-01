@@ -24,7 +24,7 @@
         <li class="nav-item">
             <a class="nav-link {{ Str::contains(request()->url(), 'data_walidata/standar-data') ? '' : 'collapsed' }}"
                 href="/data_walidata/standar-data">
-                <i class="bi bi-database"></i><span>Master Standar Data</span>
+                <i class="bi bi-journal-bookmark-fill"></i><span>Master Standar Data</span>
             </a>
         </li>
 
