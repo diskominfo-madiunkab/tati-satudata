@@ -1322,6 +1322,26 @@ dd($data);
             $(this).closest('tr').remove();
         });
 
+        // Navigasi cepat ala Excel: Enter / Panah Bawah pindah ke baris bawah (kolom sama), Shift+Enter / Panah Atas ke baris atas
+        $(document).on('keydown', '#gridTbody input.grid-cell-input', function(e) {
+            if (e.key !== 'Enter' && e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+            e.preventDefault();
+
+            const $td = $(this).closest('td');
+            const colIdx = $td.index();
+            const goUp = (e.key === 'ArrowUp') || (e.key === 'Enter' && e.shiftKey);
+            let $targetTr = goUp ? $td.closest('tr').prev('tr') : $td.closest('tr').next('tr');
+
+            while ($targetTr.length) {
+                const $nextInput = $targetTr.find('td').eq(colIdx).find('input.grid-cell-input');
+                if ($nextInput.length && !$nextInput.prop('readonly') && !$nextInput.prop('disabled')) {
+                    $nextInput.focus().select();
+                    break;
+                }
+                $targetTr = goUp ? $targetTr.prev('tr') : $targetTr.next('tr');
+            }
+        });
+
         function collectGridPayload() {
             let headers = [];
             $('#gridThead tr th').each(function(idx) {
