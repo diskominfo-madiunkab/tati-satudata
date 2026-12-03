@@ -1115,17 +1115,24 @@ class PengumpulanController extends Controller
             $headerMap[$colIdx] = $vh->id;
         }
 
+        $now = now();
+        $bulkCells = [];
         foreach ($rows as $rowIdx => $rowCols) {
             foreach ($rowCols as $colIdx => $cellVal) {
                 if (isset($headerMap[$colIdx])) {
-                    VisualIsi::create([
+                    $bulkCells[] = [
                         'id_namatabel' => $vTable->id,
                         'id_header' => $headerMap[$colIdx],
                         'urutan_kebawah' => $rowIdx + 1,
                         'isi' => $cellVal ?? '',
-                    ]);
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ];
                 }
             }
+        }
+        foreach (array_chunk($bulkCells, 500) as $chunk) {
+            VisualIsi::insert($chunk);
         }
 
         activity()->causedBy(auth()->id())->performedOn($data)->log('Menyimpan data grid tabular untuk: ' . $data->nama_data);

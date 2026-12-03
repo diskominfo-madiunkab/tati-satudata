@@ -1280,12 +1280,16 @@ dd($data);
 
         function saveGridData(callback) {
             let payload = collectGridPayload();
-            payload._token = '{{ csrf_token() }}';
 
             $.ajax({
                 url: '{{ route("pengumpulan.simpan-grid", $data->id) }}',
                 type: 'POST',
-                data: payload,
+                contentType: 'application/json; charset=utf-8',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                    'Accept': 'application/json'
+                },
+                data: JSON.stringify(payload),
                 success: function(resp) {
                     $('#gridSaveAlert').removeClass('d-none alert-danger').addClass('alert-success');
                     $('#gridSaveAlertMsg').text('Data berhasil disimpan sementara sebagai draft!');
