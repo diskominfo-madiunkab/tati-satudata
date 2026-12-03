@@ -1140,7 +1140,32 @@ dd($data);
         }
 
         if (existingGridData && existingGridData.headers && existingGridData.headers.length > 0) {
-            renderGridFromData(existingGridData.headers, existingGridData.rows);
+            let exTahunIdx = -1;
+            existingGridData.headers.forEach((h, idx) => {
+                if (String(h || '').trim().toLowerCase() === 'tahun') exTahunIdx = idx;
+            });
+
+            let hasTargetYearRow = false;
+            let maxExYear = null;
+            if (exTahunIdx >= 0 && Array.isArray(existingGridData.rows)) {
+                existingGridData.rows.forEach(r => {
+                    let y = parseInt(String(r[exTahunIdx] || '').trim(), 10);
+                    if (!isNaN(y)) {
+                        if (y >= datasetTargetYear) hasTargetYearRow = true;
+                        if (maxExYear === null || y > maxExYear) maxExYear = y;
+                    }
+                });
+            }
+
+            if (isGridEditable && exTahunIdx >= 0 && !hasTargetYearRow && Array.isArray(existingGridData.rows) && existingGridData.rows.length > 0) {
+                buildMergedFromPrevGrid({
+                    tahun: maxExYear || (datasetTargetYear - 1),
+                    headers: existingGridData.headers,
+                    rows: existingGridData.rows
+                });
+            } else {
+                renderGridFromData(existingGridData.headers, existingGridData.rows);
+            }
         } else if (isGridEditable && prevGridData && prevGridData.headers && prevGridData.headers.length > 0 && prevGridData.rows && prevGridData.rows.length > 0) {
             buildMergedFromPrevGrid(prevGridData);
         } else if (isGridEditable) {
