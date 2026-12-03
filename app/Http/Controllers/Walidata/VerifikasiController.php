@@ -410,6 +410,12 @@ class VerifikasiController extends Controller
         $comment = trim((string) $request->input('comment', ''));
         $updated = [];
 
+        // Bersihkan catatan verifikasi berkas lama (berbasis ID file) agar tidak bentrok dengan verifikasi per baris
+        Verifikasi::where('data_id', $id)
+            ->where('category', 'berkas')
+            ->where('field', 'not like', 'row_%')
+            ->delete();
+
         foreach ($request->input('fields') as $field) {
             $ver = Verifikasi::updateOrCreate(
                 [
@@ -464,6 +470,21 @@ class VerifikasiController extends Controller
         return response()->json(['ok' => true, 'message' => 'Berhasil disimpan']);
     }
 
+    private function getActiveVerifikasi($verifikasi)
+    {
+        $hasRowVerif = $verifikasi->contains(function ($v) {
+            return $v->category === 'berkas' && str_starts_with((string) $v->field, 'row_');
+        });
+
+        if (!$hasRowVerif) {
+            return $verifikasi;
+        }
+
+        return $verifikasi->reject(function ($v) {
+            return $v->category === 'berkas' && !str_starts_with((string) $v->field, 'row_');
+        });
+    }
+
     public function status($id)
     {
         $data = Data::with(['verifikasi'])->find($id);
@@ -476,11 +497,13 @@ class VerifikasiController extends Controller
             return response()->json(['ok' => false, 'code' => -2, 'message' => 'Status data tidak valid', 'status' => $data->status_id]);
         }
 
-        if ($data->verifikasi->count() < 1) {
+        $activeVerif = $this->getActiveVerifikasi($data->verifikasi);
+
+        if ($activeVerif->count() < 1) {
             return response()->json(['ok' => false, 'code' => -1, 'message' => 'Anda belum menyelesaikan proses verifikasi']);
         }
 
-        if ($data->verifikasi->where('accepted', 0)->count() > 0) {
+        if ($activeVerif->where('accepted', 0)->count() > 0) {
             return response()->json(['ok' => true, 'code' => 0, 'message' => 'Terdapat isian yang harus direvisi, apakah Anda yakin ingin menyelesaikan proses verifikasi?']);
         }
 
@@ -522,11 +545,13 @@ class VerifikasiController extends Controller
             return response()->json(['ok' => false, 'message' => 'Status data tidak valid']);
         }
 
-        if ($data->verifikasi->count() < 1) {
+        $activeVerif = $this->getActiveVerifikasi($data->verifikasi);
+
+        if ($activeVerif->count() < 1) {
             return response()->json(['ok' => false, 'message' => 'Anda belum menyelesaikan proses verifikasi']);
         }
 
-        $isRevisi = $data->verifikasi->where('accepted', 0)->count() > 0;
+        $isRevisi = $activeVerif->where('accepted', 0)->count() > 0;
         // dd($isRevisi);
         $data->update([
             'status_id' => $isRevisi ? Data::STATUS_REVISI : Data::STATUS_SIAP_PUBLIKASI,
@@ -551,11 +576,13 @@ class VerifikasiController extends Controller
             return response()->json(['ok' => false, 'message' => 'Status data tidak valid']);
         }
 
-        if ($data->verifikasi->count() < 1) {
+        $activeVerif = $this->getActiveVerifikasi($data->verifikasi);
+
+        if ($activeVerif->count() < 1) {
             return response()->json(['ok' => false, 'message' => 'Anda belum menyelesaikan proses verifikasi']);
         }
 
-        $isRevisi = $data->verifikasi->where('accepted', 0)->count() > 0;
+        $isRevisi = $activeVerif->where('accepted', 0)->count() > 0;
         // dd($isRevisi);
         $data->update([
             'status_id' => $isRevisi ? Data::STATUS_REVISI_STANDART_DATA : Data::STATUS_SETUJU_STANDART_DATA,
