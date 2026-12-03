@@ -585,11 +585,12 @@
                         }
                         tbodyHtml += '<td class="text-center text-muted">' + (start + idx + 1) + '</td>';
 
-                        item.cells.forEach((c, cIdx) => {
+                        for (let cIdx = 0; cIdx < tbl.headers.length; cIdx++) {
+                            const c = (Array.isArray(item.cells) && cIdx < item.cells.length) ? item.cells[cIdx] : '';
                             const hLower = String(tbl.headers[cIdx] || '').toLowerCase();
                             const isMono = hLower.includes('kode') || hLower === 'tahun';
                             tbodyHtml += '<td class="' + (isMono ? 'font-monospace' : '') + '">' + escapeHtml(c !== '' ? c : '-') + '</td>';
-                        });
+                        }
 
                         // Status column
                         let statusHtml = '';

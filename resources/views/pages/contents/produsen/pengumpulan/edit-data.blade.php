@@ -1021,7 +1021,8 @@ dd($data);
                 }
 
                 tbodyHtml += '<tr' + (rowClass ? ' class="' + rowClass + '"' : '') + (isLockedRow ? ' data-locked="1"' : '') + '>';
-                r.forEach((c, cIdx) => {
+                for (let cIdx = 0; cIdx < headers.length; cIdx++) {
+                    let c = (Array.isArray(r) && cIdx < r.length) ? r[cIdx] : '';
                     let isCodeCol = (cIdx === 0);
                     if (canEditGrid) {
                         if (isLockedRow) {
@@ -1033,7 +1034,7 @@ dd($data);
                         let val = (c !== null && c !== undefined && String(c).trim() !== '') ? escapeGridText(c) : '<span class="text-muted">-</span>';
                         tbodyHtml += '<td class="small py-2 px-3 ' + (isCodeCol ? 'bg-light font-monospace text-muted' : '') + '">' + val + '</td>';
                     }
-                });
+                }
                 if (hasRowVerifications) {
                     let statusCellHtml = '';
                     if (rv !== null && rv.accepted === 1) {
@@ -1135,7 +1136,10 @@ dd($data);
 
         function buildMergedFromPrevGrid(prev) {
             const headers = prev.headers.slice();
-            const prevRows = prev.rows.map(r => r.slice());
+            // Filter out corrupted/truncated rows (e.g. only 1 cell left) and normalize each row to headers.length
+            const prevRows = prev.rows
+                .filter(r => Array.isArray(r) && r.length >= Math.min(2, headers.length))
+                .map(r => headers.map((_, idx) => (idx < r.length && r[idx] !== null && r[idx] !== undefined) ? r[idx] : ''));
             let tahunIdx = -1;
             headers.forEach((h, idx) => {
                 if (String(h || '').trim().toLowerCase() === 'tahun') tahunIdx = idx;
