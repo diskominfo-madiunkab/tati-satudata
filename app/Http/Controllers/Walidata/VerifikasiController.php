@@ -163,11 +163,11 @@ class VerifikasiController extends Controller
             }
         }
 
-        $existingBerkasIds = array_column($existingBerkas, 'id');
-        // dd($existingBerkasIds);
-        // Hapus verifikasi yang tidak ada di $existingBerkas
+        $existingBerkasIds = array_map('strval', array_column($existingBerkas, 'id'));
+        // Hapus verifikasi berkas lama yang tidak ada di $existingBerkas (pertahankan verifikasi per baris row_*)
         $hapusverif = Verifikasi::where('category', 'berkas')
             ->where('data_id', $id)
+            ->where('field', 'not like', 'row_%')
             ->whereNotIn('field', $existingBerkasIds)
             ->delete();
         // dd($hapusverif);
@@ -384,6 +384,55 @@ class VerifikasiController extends Controller
         );
 
         return response()->json(['ok' => true, 'message' => 'Berhasil disimpan']);
+    }
+
+    /**
+     * Bulk & single row-level verification for tabular data rows (category = 'berkas', field = 'row_{index}')
+     */
+    public function verifyRows($id, Request $request)
+    {
+        $request->validate([
+            'fields' => 'required|array|min:1',
+            'fields.*' => 'required|string|max:100',
+            'accepted' => 'required|in:0,1',
+            'comment' => 'nullable|string|max:1000',
+        ]);
+
+        $data = Data::findOrFail($id);
+        if (!in_array($data->status_id, [Data::STATUS_PROSES_VERIFIKASI, Data::STATUS_REVISI])) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Data tidak dalam status proses verifikasi / revisi.',
+            ], 422);
+        }
+
+        $accepted = (int) $request->input('accepted');
+        $comment = trim((string) $request->input('comment', ''));
+        $updated = [];
+
+        foreach ($request->input('fields') as $field) {
+            $ver = Verifikasi::updateOrCreate(
+                [
+                    'category' => 'berkas',
+                    'data_id' => $id,
+                    'field' => $field,
+                ],
+                [
+                    'accepted' => $accepted,
+                    'comment' => $comment !== '' ? $comment : ($accepted === 1 ? null : ''),
+                ]
+            );
+            $updated[$field] = [
+                'accepted' => (int) $ver->accepted,
+                'comment' => $ver->comment ?? '',
+            ];
+        }
+
+        return response()->json([
+            'ok' => true,
+            'message' => count($updated) . ' baris berhasil ' . ($accepted === 1 ? 'disetujui (terverifikasi).' : 'ditandai revisi.'),
+            'statuses' => $updated,
+        ]);
     }
 
     public function verifyMulti($id, Request $request)

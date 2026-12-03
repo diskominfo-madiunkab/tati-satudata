@@ -39,6 +39,23 @@ dd($data);
                         $backUrl = $data->status_id == 7
                             ? (auth()->user()->hasAnyRole('produsen') ? '/data_produsen/verifikasi/revisi' : '/data_walidata/verifikasi/revisi')
                             : (auth()->user()->hasAnyRole('produsen') ? '/data_produsen/pengumpulan' : '/data_walidata/pengumpulan');
+
+                        $rowVerifications = [];
+                        $legacyBerkasVerifikasi = collect();
+                        if ($data->relationLoaded('verifikasi')) {
+                            foreach ($data->verifikasi->where('category', 'berkas') as $v) {
+                                if (str_starts_with((string) $v->field, 'row_')) {
+                                    $rowVerifications[$v->field] = [
+                                        'accepted' => (int) $v->accepted,
+                                        'comment' => (string) ($v->comment ?? ''),
+                                    ];
+                                } else {
+                                    $legacyBerkasVerifikasi->push($v);
+                                }
+                            }
+                        }
+                        $revisiRowCount = collect($rowVerifications)->where('accepted', 0)->count();
+                        $approvedRowCount = collect($rowVerifications)->where('accepted', 1)->count();
                     @endphp
                     <style>
                         .portal-grid-card {
@@ -152,7 +169,26 @@ dd($data);
                             </div>
                             @endif
 
-                            <div id="prevGridBanner" class="alert alert-info border-0 bg-info-subtle text-info-emphasis py-2 px-3 mb-3 small d-none align-items-center gap-2" role="alert">
+                            @if ($revisiRowCount > 0)
+                                <div class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 mb-3 small" role="alert">
+                                    <i class="bi bi-exclamation-triangle-fill fs-6 flex-shrink-0"></i>
+                                    <div>
+                                        <strong>Perlu Revisi:</strong> Terdapat <strong>{{ $revisiRowCount }}</strong> baris yang ditandai <strong>Revisi</strong> oleh Walidata (disorot merah pada tabel di bawah).
+                                        @if ($canEditGrid)
+                                            Silakan perbaiki nilai pada baris tersebut lalu klik <strong>Ajukan Verifikasi Walidata</strong>.
+                                        @endif
+                                    </div>
+                                </div>
+                            @elseif ($approvedRowCount > 0)
+                                <div class="alert alert-success d-flex align-items-center gap-2 py-2 px-3 mb-3 small" role="alert">
+                                    <i class="bi bi-check-circle-fill fs-6 flex-shrink-0"></i>
+                                    <div>
+                                        <strong>Status Verifikasi:</strong> <strong>{{ $approvedRowCount }}</strong> baris data telah terverifikasi dan disetujui oleh Walidata.
+                                    </div>
+                                </div>
+                            @endif
+
+                            <div id="prevGridBanner" class="alert alert-info border-0 py-2 px-3 mb-3 small d-none align-items-center gap-2" role="alert">
                                 <i class="bi bi-clock-history fs-6 flex-shrink-0"></i>
                                 <span id="prevGridBannerMsg"></span>
                             </div>
@@ -186,10 +222,10 @@ dd($data);
                         </div>
                     </div>
 
-                    @if ($data->relationLoaded('verifikasi') && $data->verifikasi->isNotEmpty())
+                    @if ($legacyBerkasVerifikasi->isNotEmpty())
                         <div class="card border-0 shadow-sm mb-4">
                             <div class="card-body">
-                                <h5 class="card-title">Catatan Verifikasi / Revisi</h5>
+                                <h5 class="card-title">Catatan Verifikasi Berkas</h5>
                                 <div class="table-responsive">
                                     <table class="table table-hover align-middle mb-0">
                                         <thead class="table-light">
@@ -203,7 +239,7 @@ dd($data);
                                         <tbody>
                                             @foreach ($data->berkas as $berkas)
                                                 @php
-                                                    $v = $data->verifikasi->firstWhere('field', $berkas['id']);
+                                                    $v = $legacyBerkasVerifikasi->firstWhere('field', $berkas['id']);
                                                 @endphp
                                                 <tr>
                                                     <td>{{ $loop->iteration }}</td>
@@ -213,11 +249,11 @@ dd($data);
                                                     </td>
                                                     <td>
                                                         @if ($v === null)
-                                                            <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Belum Diverifikasi</span>
+                                                            <span class="badge bg-warning text-dark">Belum Diverifikasi</span>
                                                         @elseif ($v->accepted == 0)
-                                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Revisi</span>
+                                                            <span class="badge bg-danger text-white">Revisi</span>
                                                         @elseif ($v->accepted == 1)
-                                                            <span class="badge bg-success-subtle text-success border border-success-subtle">Disetujui</span>
+                                                            <span class="badge bg-success text-white">Disetujui</span>
                                                         @endif
                                                     </td>
                                                     <td class="small text-muted"><em>{{ $v && $v->comment ? $v->comment : '-' }}</em></td>
@@ -440,11 +476,11 @@ dd($data);
                         if (r.length > 0) rows.push(r);
                     });
                 } else {
-                    const ths = document.querySelectorAll('#gridThead tr th');
+                    const ths = document.querySelectorAll('#gridThead tr th:not(.grid-status-col):not(.grid-aksi-col)');
                     ths.forEach(th => headers.push(th.textContent.trim()));
                     document.querySelectorAll('#gridTbody tr').forEach(tr => {
                         const r = [];
-                        tr.querySelectorAll('td').forEach(td => r.push(td.textContent.trim()));
+                        tr.querySelectorAll('td:not(.grid-status-col):not(.grid-aksi-col)').forEach(td => r.push(td.textContent.trim()));
                         if (r.length === headers.length) rows.push(r);
                     });
                 }
@@ -927,6 +963,9 @@ dd($data);
             };
         @endif
 
+        const rowVerifications = @json($rowVerifications);
+        const hasRowVerifications = Object.keys(rowVerifications || {}).length > 0;
+
         function renderGridFromData(headers, rows, lockedRowCount = 0) {
             const canEditGrid = {{ (auth()->user()->hasAnyRole('produsen') && in_array($data->status_id, [1, 4, 7, 10, 12, 13])) ? 'true' : 'false' }};
             const currentDatasetYear = {{ intval($data->tahun ?? date('Y')) }};
@@ -957,8 +996,11 @@ dd($data);
                     theadHtml += '<th class="fw-semibold small py-2 px-3">' + escapeGridText(h) + '</th>';
                 }
             });
+            if (hasRowVerifications) {
+                theadHtml += '<th style="min-width: 155px;" class="text-center small fw-semibold grid-status-col">Status Verifikasi</th>';
+            }
             if (canEditGrid) {
-                theadHtml += '<th style="width: 50px;" class="text-center">Aksi</th>';
+                theadHtml += '<th style="width: 50px;" class="text-center grid-aksi-col">Aksi</th>';
             }
             theadHtml += '</tr>';
             $('#gridThead').html(theadHtml);
@@ -968,8 +1010,17 @@ dd($data);
                 let rowYearVal = tahunColIdx >= 0 ? parseInt(String(r[tahunColIdx] || '').trim(), 10) : NaN;
                 let isHistoricalYear = !isNaN(rowYearVal) && rowYearVal >= 1900 && rowYearVal < currentDatasetYear;
                 let isLockedRow = canEditGrid && (rIdx < lockedRowCount || isHistoricalYear);
+                let rv = hasRowVerifications ? (rowVerifications['row_' + rIdx] || null) : null;
+                let isRevisiRow = rv !== null && rv.accepted === 0;
 
-                tbodyHtml += '<tr' + (isLockedRow ? ' class="table-light" data-locked="1"' : '') + '>';
+                let rowClass = '';
+                if (isRevisiRow) {
+                    rowClass = 'table-danger';
+                } else if (isLockedRow) {
+                    rowClass = 'table-light';
+                }
+
+                tbodyHtml += '<tr' + (rowClass ? ' class="' + rowClass + '"' : '') + (isLockedRow ? ' data-locked="1"' : '') + '>';
                 r.forEach((c, cIdx) => {
                     let isCodeCol = (cIdx === 0);
                     if (canEditGrid) {
@@ -983,11 +1034,27 @@ dd($data);
                         tbodyHtml += '<td class="small py-2 px-3 ' + (isCodeCol ? 'bg-light font-monospace text-muted' : '') + '">' + val + '</td>';
                     }
                 });
+                if (hasRowVerifications) {
+                    let statusCellHtml = '';
+                    if (rv !== null && rv.accepted === 1) {
+                        statusCellHtml = '<span class="badge bg-success text-white"><i class="bi bi-check-circle-fill me-1"></i>Terverifikasi</span>';
+                    } else if (rv !== null && rv.accepted === 0) {
+                        statusCellHtml = '<span class="badge bg-danger text-white"><i class="bi bi-exclamation-triangle-fill me-1"></i>Revisi</span>';
+                        if (rv.comment) {
+                            statusCellHtml += '<div class="small text-danger mt-1 text-start" style="font-size: 0.75rem; line-height: 1.25;">' + escapeGridText(rv.comment) + '</div>';
+                        }
+                    } else if (isHistoricalYear) {
+                        statusCellHtml = '<span class="badge bg-secondary text-white">Historis</span>';
+                    } else {
+                        statusCellHtml = '<span class="badge bg-warning text-dark">Belum Dicek</span>';
+                    }
+                    tbodyHtml += '<td class="text-center grid-status-col">' + statusCellHtml + '</td>';
+                }
                 if (canEditGrid) {
                     if (isLockedRow) {
-                        tbodyHtml += '<td class="text-center"><span class="text-muted" title="Data historis tahun sebelumnya (terkunci)"><i class="bi bi-lock-fill"></i></span></td>';
+                        tbodyHtml += '<td class="text-center grid-aksi-col"><span class="text-muted" title="Data historis tahun sebelumnya (terkunci)"><i class="bi bi-lock-fill"></i></span></td>';
                     } else {
-                        tbodyHtml += '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 btn-del-row" title="Hapus Baris"><i class="bi bi-x"></i></button></td>';
+                        tbodyHtml += '<td class="text-center grid-aksi-col"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 btn-del-row" title="Hapus Baris"><i class="bi bi-x"></i></button></td>';
                     }
                 }
                 tbodyHtml += '</tr>';
@@ -1195,7 +1262,8 @@ dd($data);
             let colName = prompt('Masukkan nama kolom baru:', 'Kolom Baru');
             if (colName && colName.trim() !== '') {
                 let safeColName = colName.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-                $('#gridThead tr').find('th:last').before(
+                let $anchorTh = $('#gridThead tr th.grid-status-col, #gridThead tr th.grid-aksi-col').first();
+                $anchorTh.before(
                     '<th><div class="d-flex align-items-center gap-1">' +
                         '<input type="text" class="form-control form-control-sm fw-bold border-0 bg-transparent text-dark grid-header-input" value="' + safeColName + '">' +
                         '<button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 flex-shrink-0 btn-del-col" title="Hapus Kolom"><i class="bi bi-x"></i></button>' +
@@ -1203,10 +1271,11 @@ dd($data);
                 );
                 $('#gridTbody tr').each(function() {
                     let isLocked = $(this).attr('data-locked') === '1';
+                    let $anchorTd = $(this).find('td.grid-status-col, td.grid-aksi-col').first();
                     if (isLocked) {
-                        $(this).find('td:last').before('<td><input type="text" readonly class="form-control form-control-sm grid-cell-input bg-light text-muted" value="-"></td>');
+                        $anchorTd.before('<td><input type="text" readonly class="form-control form-control-sm grid-cell-input bg-light text-muted" value="-"></td>');
                     } else {
-                        $(this).find('td:last').before('<td><input type="text" class="form-control form-control-sm grid-cell-input" value=""></td>');
+                        $anchorTd.before('<td><input type="text" class="form-control form-control-sm grid-cell-input" value=""></td>');
                     }
                 });
             }
@@ -1215,7 +1284,7 @@ dd($data);
         $(document).on('click', '.btn-del-col', function() {
             let $th = $(this).closest('th');
             let colIndex = $th.index();
-            let totalDataCols = $('#gridThead tr th').length - 1; // exclude Aksi column
+            let totalDataCols = $('#gridThead tr th input.grid-header-input').length;
             if (totalDataCols <= 3) {
                 alert('Minimal harus terdapat 1 kolom data selain Kode Referensi dan Wilayah.');
                 return;
@@ -1241,7 +1310,10 @@ dd($data);
                 let defaultVal = headers[i] === 'tahun' ? String(datasetTargetYear) : '';
                 rowHtml += '<td><input type="text" class="form-control form-control-sm grid-cell-input" value="' + defaultVal + '"></td>';
             }
-            rowHtml += '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 btn-del-row" title="Hapus Baris"><i class="bi bi-x"></i></button></td></tr>';
+            if (hasRowVerifications) {
+                rowHtml += '<td class="text-center grid-status-col"><span class="badge bg-warning text-dark">Belum Dicek</span></td>';
+            }
+            rowHtml += '<td class="text-center grid-aksi-col"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-1 btn-del-row" title="Hapus Baris"><i class="bi bi-x"></i></button></td></tr>';
             $('#gridTbody').append(rowHtml);
         });
 

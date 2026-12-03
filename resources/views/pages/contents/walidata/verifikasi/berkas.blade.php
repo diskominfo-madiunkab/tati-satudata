@@ -1,13 +1,6 @@
 @extends('pages.main.layout')
 
 @php
-    if ($data->relationLoaded('verifikasi')) {
-        $variables = ['berkas'];
-        foreach ($variables as $var) {
-            $$var = $data->verifikasi->firstWhere('category', $var);
-        }
-    }
-
     // Prepare unified preview tables array (from $tables or fallback to $data->data_grid_json)
     $previewTables = [];
     if (!empty($tables) && count($tables) > 0) {
@@ -41,6 +34,19 @@
         }
     }
 
+    $rowVerifications = [];
+    if ($data->relationLoaded('verifikasi')) {
+        foreach ($data->verifikasi->where('category', 'berkas') as $vItem) {
+            $rowVerifications[$vItem->field] = [
+                'accepted' => (int) $vItem->accepted,
+                'comment' => (string) ($vItem->comment ?? ''),
+            ];
+        }
+    }
+
+    $canVerify = $data->status_id == \App\Models\Data::STATUS_PROSES_VERIFIKASI;
+    $firstDownloadUrl = !empty($existingBerkas) && isset($existingBerkas[0]['previewUrl']) ? $existingBerkas[0]['previewUrl'] : null;
+
     $backUrl = $data->status_id == 7
         ? (auth()->user()->hasAnyRole('produsen') ? url('/data_produsen/verifikasi/revisi') : url('/data_walidata/verifikasi/revisi'))
         : (auth()->user()->hasAnyRole('produsen') ? url('/data_produsen/verifikasi') : url('/data_walidata/verifikasi'));
@@ -54,24 +60,8 @@
             box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
             overflow: hidden;
         }
-        .verif-table thead th {
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            font-weight: 700;
-            color: #334155;
-            background-color: #f8fafc;
-            border-bottom: 2px solid #e2e8f0;
-            padding: 0.75rem 0.85rem;
-            white-space: nowrap;
-        }
-        .verif-table tbody td {
-            padding: 0.75rem 0.85rem;
-            border-color: #eef2f6;
-            vertical-align: middle;
-        }
         .preview-scroll-box {
-            max-height: 520px;
+            max-height: 540px;
             overflow: auto;
             border: 1px solid #e2e8f0;
             border-radius: 0.5rem;
@@ -87,34 +77,50 @@
             z-index: 2;
             background-color: #eff6ff;
             color: #1e293b;
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             font-weight: 700;
-            padding: 0.65rem 0.75rem;
+            padding: 0.65rem 0.7rem;
             border-bottom: 2px solid #bfdbfe;
             white-space: nowrap;
         }
         .preview-data-table tbody td {
-            font-size: 0.84rem;
-            padding: 0.55rem 0.75rem;
+            font-size: 0.83rem;
+            padding: 0.55rem 0.7rem;
             border-bottom: 1px solid #eef2f6;
             color: #334155;
-            white-space: nowrap;
+            vertical-align: middle;
         }
         .preview-data-table tbody tr:hover {
             background-color: #f8fafc;
+        }
+        .preview-data-table tbody tr.row-revisi {
+            background-color: #fef2f2;
+        }
+        .preview-data-table tbody tr.row-verified {
+            background-color: #f0fdf4;
+        }
+        .preview-data-table tbody tr.row-historical {
+            background-color: #f8fafc;
+            color: #64748b;
         }
         .preview-toolbar {
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 0.5rem;
-            padding: 0.7rem 0.9rem;
+            padding: 0.75rem 0.9rem;
+        }
+        .bulk-bar {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 0.5rem;
+            padding: 0.6rem 0.9rem;
         }
     </style>
 
     <div class="pagetitle">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
-                <h1>Verifikasi Berkas</h1>
+                <h1>Verifikasi Data</h1>
                 <nav>
                     <ol class="breadcrumb mb-0">
                         <li class="breadcrumb-item"><a href="{{ $backUrl }}">Daftar Verifikasi Data</a></li>
@@ -122,9 +128,16 @@
                     </ol>
                 </nav>
             </div>
-            <a href="{{ $backUrl }}" class="btn btn-sm btn-outline-secondary px-3">
-                <i class="bi bi-arrow-left me-1"></i> Kembali
-            </a>
+            <div class="d-flex align-items-center gap-2">
+                @if ($firstDownloadUrl)
+                    <a href="{{ $firstDownloadUrl }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i> Unduh Berkas
+                    </a>
+                @endif
+                <a href="{{ $backUrl }}" class="btn btn-sm btn-outline-secondary px-3">
+                    <i class="bi bi-arrow-left me-1"></i> Kembali
+                </a>
+            </div>
         </div>
     </div><!-- End Page Title -->
 
@@ -153,13 +166,13 @@
                     </div>
                 @endif
 
-                <!-- Card 1: Daftar Berkas & Aksi Verifikasi -->
+                <!-- Header Info Ringkas + Ringkasan Status Verifikasi -->
                 <div class="card verif-card bg-white mb-3">
-                    <div class="card-body p-4">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                    <div class="card-body py-3 px-4">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
                             <div>
-                                <h5 class="card-title p-0 mb-1 fw-bold text-dark">
-                                    <i class="bi bi-file-earmark-check text-primary me-2"></i>{{ $data->nama_data }}
+                                <h5 class="fw-bold text-dark mb-1">
+                                    <i class="bi bi-table text-primary me-2"></i>{{ $data->nama_data }}
                                 </h5>
                                 <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
                                     @if (!empty($data->tahun))
@@ -169,101 +182,33 @@
                                         <span><i class="bi bi-building me-1"></i>{{ $data->opd->nama_opd }}</span>
                                     @endif
                                     @if ($data->is_from_walidata && !empty($data->value_sipd))
-                                        <span class="badge bg-info text-dark">
-                                            Value E-Walidata: {{ $data->value_sipd }}
-                                        </span>
+                                        <span class="badge bg-info text-dark">Value E-Walidata: {{ $data->value_sipd }}</span>
                                     @endif
                                 </div>
                             </div>
-                            <span class="badge bg-primary text-white px-3 py-2">
-                                Total Berkas: {{ count($existingBerkas) }}
-                            </span>
-                        </div>
-
-                        <div class="table-responsive border rounded-3">
-                            <table class="table table-hover verif-table mb-0">
-                                <thead>
-                                    <tr>
-                                        <th class="text-center" style="width: 48px;">No</th>
-                                        <th>Nama Berkas</th>
-                                        <th style="width: 155px;">Tgl. Unggah</th>
-                                        <th class="text-center" style="width: 140px;">Status</th>
-                                        @if ($data->status_id == \App\Models\Data::STATUS_PROSES_VERIFIKASI)
-                                            <th class="text-center" style="width: 185px;">Aksi Verifikasi</th>
-                                        @endif
-                                        <th style="min-width: 180px;">Komentar</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @forelse ($existingBerkas as $k => $berkas)
-                                        @php
-                                            $v = $data->verifikasi->firstWhere('field', $berkas['id']);
-                                        @endphp
-                                        <tr>
-                                            <td class="text-center text-muted small fw-medium">{{ $loop->iteration }}</td>
-                                            <td>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <i class="bi bi-file-earmark-spreadsheet text-success fs-5 flex-shrink-0"></i>
-                                                    <div>
-                                                        <a href="{{ $berkas['previewUrl'] }}" target="_blank" class="fw-semibold text-decoration-none text-dark">
-                                                            {{ $berkas['name'] ?? '-' }} <i class="bi bi-box-arrow-up-right small text-primary ms-1"></i>
-                                                        </a>
-                                                    </div>
-                                                </div>
-                                            </td>
-                                            <td class="small text-muted">
-                                                {{ $berkas['created_at'] ? $berkas['created_at']->format('d/m/Y H:i') : '-' }}
-                                            </td>
-                                            <td class="text-center">
-                                                @if (!$v)
-                                                    <span class="badge bg-warning text-dark px-2 py-1">Belum Dicek</span>
-                                                @elseif ($v->accepted)
-                                                    <span class="badge bg-success text-white px-2 py-1"><i class="bi bi-check-circle me-1"></i>Disetujui</span>
-                                                @else
-                                                    <span class="badge bg-danger text-white px-2 py-1"><i class="bi bi-x-circle me-1"></i>Revisi</span>
-                                                @endif
-                                            </td>
-                                            @if ($data->status_id == \App\Models\Data::STATUS_PROSES_VERIFIKASI)
-                                                <td class="text-center">
-                                                    <div class="d-inline-flex gap-1">
-                                                        <button type="button"
-                                                            class="btn btn-actions btn-accept btn-sm {{ $v && $v->accepted ? 'btn-success' : 'btn-outline-success' }}"
-                                                            data-name="{{ $berkas['id'] }}">
-                                                            <i class="bi bi-check-lg"></i> Setuju
-                                                        </button>
-                                                        <button type="button"
-                                                            class="btn btn-actions btn-reject btn-sm {{ $v && !$v->accepted ? 'btn-danger' : 'btn-outline-danger' }}"
-                                                            data-name="{{ $berkas['id'] }}">
-                                                            <i class="bi bi-x-lg"></i> Revisi
-                                                        </button>
-                                                    </div>
-                                                </td>
-                                            @endif
-                                            <td class="small text-secondary">
-                                                {{ isset($v) && !empty($v->comment) ? $v->comment : '-' }}
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="6" class="text-center py-4 text-muted small">
-                                                Belum ada berkas data yang diunggah.
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
+                            <div class="d-flex flex-wrap align-items-center gap-2" id="verifSummaryBadges">
+                                <span class="badge bg-success text-white px-3 py-2">
+                                    <i class="bi bi-check-circle me-1"></i> Terverifikasi: <span id="sumVerified">0</span>
+                                </span>
+                                <span class="badge bg-danger text-white px-3 py-2">
+                                    <i class="bi bi-x-circle me-1"></i> Revisi: <span id="sumRevisi">0</span>
+                                </span>
+                                <span class="badge bg-warning text-dark px-3 py-2">
+                                    <i class="bi bi-clock me-1"></i> Belum Dicek: <span id="sumPending">0</span>
+                                </span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <!-- Card 2: Pratinjau Data Tabular & Grafik (Terpisah, Responsif, Pagination & Filter) -->
+                <!-- Main Card: Verifikasi Baris Data & Grafik -->
                 @if (count($previewTables) > 0)
                 <div class="card verif-card bg-white mb-3">
                     <div class="card-body p-4">
                         <ul class="nav nav-tabs nav-tabs-bordered mb-3" id="verifPreviewTab" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active" id="tab-preview-table-btn" data-bs-toggle="tab" data-bs-target="#tab-preview-table" type="button" role="tab">
-                                    <i class="bi bi-table me-1"></i> Pratinjau Tabel Data
+                                    <i class="bi bi-list-check me-1"></i> Verifikasi Baris Data
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
@@ -274,8 +219,30 @@
                         </ul>
 
                         <div class="tab-content">
-                            <!-- Tab 1: Pratinjau Tabel Data -->
+                            <!-- Tab 1: Verifikasi Baris Data -->
                             <div class="tab-pane fade show active" id="tab-preview-table" role="tabpanel">
+                                @if ($canVerify)
+                                <div class="bulk-bar d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1">
+                                        <span class="small fw-semibold text-primary">
+                                            <i class="bi bi-check2-square me-1"></i> Bulk:
+                                        </span>
+                                        <button type="button" class="btn btn-sm btn-success" id="btnBulkApprove" disabled>
+                                            <i class="bi bi-check-all me-1"></i> Setujui Terpilih (<span id="selectedCountApprove">0</span>)
+                                        </button>
+                                        <div class="input-group input-group-sm" style="max-width: 390px;">
+                                            <input type="text" id="bulkRevisiNote" class="form-control" placeholder="Catatan revisi untuk baris terpilih (opsional)...">
+                                            <button type="button" class="btn btn-danger" id="btnBulkReject" disabled>
+                                                <i class="bi bi-x-circle me-1"></i> Revisi Terpilih (<span id="selectedCountReject">0</span>)
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <button type="button" class="btn btn-sm btn-outline-success fw-semibold" id="btnApproveAllScope">
+                                        <i class="bi bi-check2-all me-1"></i> Setujui Semua Baris
+                                    </button>
+                                </div>
+                                @endif
+
                                 <div class="preview-toolbar mb-3">
                                     <div class="row g-2 align-items-center">
                                         @if (count($previewTables) > 1)
@@ -293,9 +260,22 @@
                                                 <input type="text" id="pvSearchInput" class="form-control" placeholder="Cari wilayah, tahun, kategori, atau nilai...">
                                             </div>
                                         </div>
-                                        <div class="col-md-2 d-none" id="pvYearFilterWrap">
-                                            <select id="pvYearFilter" class="form-select form-select-sm">
-                                                <option value="">Semua Tahun</option>
+                                        <div class="col-auto d-none" id="pvScopeWrap">
+                                            <div class="btn-group btn-group-sm" role="group" id="pvScopeGroup">
+                                                <button type="button" class="btn btn-primary active" data-scope="new" id="btnScopeNew">
+                                                    Baris Baru / {{ $data->tahun }} (<span id="cntScopeNew">0</span>)
+                                                </button>
+                                                <button type="button" class="btn btn-outline-primary" data-scope="all" id="btnScopeAll">
+                                                    Semua Tahun (<span id="cntScopeAll">0</span>)
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-auto">
+                                            <select id="pvStatusFilter" class="form-select form-select-sm" style="width: auto;">
+                                                <option value="">Semua Status</option>
+                                                <option value="pending">Belum Dicek</option>
+                                                <option value="verified">Terverifikasi</option>
+                                                <option value="revisi">Revisi</option>
                                             </select>
                                         </div>
                                         <div class="col-auto ms-auto d-flex align-items-center gap-2">
@@ -324,6 +304,27 @@
                                         <ul class="pagination pagination-sm mb-0" id="pvPagination"></ul>
                                     </nav>
                                 </div>
+
+                                @if ($canVerify)
+                                <div class="mt-4 pt-3 border-top">
+                                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                        <label for="generalRevisiNote" class="form-label fw-bold text-dark mb-0 small">
+                                            <i class="bi bi-chat-left-text-fill text-danger me-1"></i> Catatan Revisi Umum (Keseluruhan Dataset)
+                                        </label>
+                                        <span class="small text-muted">Untuk revisi baris tertentu, klik tombol <strong>Revisi</strong> pada baris atau centang beberapa baris lalu klik <strong>Revisi Terpilih</strong>.</span>
+                                    </div>
+                                    <div class="row g-2 align-items-start">
+                                        <div class="col-md-9">
+                                            <textarea id="generalRevisiNote" class="form-control form-control-sm" rows="2" placeholder="Tuliskan catatan revisi umum untuk Produsen Data (opsional jika sudah memberi catatan per baris)..."></textarea>
+                                        </div>
+                                        <div class="col-md-3 d-grid">
+                                            <button type="button" class="btn btn-danger btn-sm py-2 fw-semibold" id="btnSubmitGeneralRevisi">
+                                                <i class="bi bi-send-exclamation me-1"></i> Kirim Catatan Revisi
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                @endif
                             </div>
 
                             <!-- Tab 2: Grafik -->
@@ -334,7 +335,7 @@
                                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-2 mb-3 border-bottom">
                                                 <div>
                                                     <h6 class="fw-bold mb-0 text-dark">Grafik Data {{ $data->nama_data }}</h6>
-                                                    <small class="text-muted" id="verifChartSubtitle">Visualisasi otomatis dari data tabel</small>
+                                                    <small class="text-muted">Visualisasi otomatis dari data tabel</small>
                                                 </div>
                                                 <div class="btn-group btn-group-sm" id="verifChartTypeGroup">
                                                     <button type="button" class="btn btn-primary active" data-type="bar"><i class="bi bi-bar-chart-fill me-1"></i>Bar</button>
@@ -375,6 +376,13 @@
                         </div>
                     </div>
                 </div>
+                @else
+                <div class="card verif-card bg-white">
+                    <div class="card-body text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                        <p class="mb-0">Belum ada data tabular yang diinput oleh Produsen Data.</p>
+                    </div>
+                </div>
                 @endif
             </div>
         </div>
@@ -385,10 +393,20 @@
     <script>
         document.addEventListener('DOMContentLoaded', function() {
             const previewTables = @json($previewTables);
+            const rowVerifications = @json($rowVerifications);
+            const canVerify = {{ $canVerify ? 'true' : 'false' }};
+            const datasetTargetYear = {{ intval($data->tahun ?? date('Y')) }};
+            const verifyRowsUrl = '{{ route("verifikasi.verify-rows", $data->id) }}';
+            const csrfToken = '{{ csrf_token() }}';
+
             let activeTableIdx = 0;
             let currentPage = 1;
-            let filteredRows = [];
+            let activeScope = 'all'; // 'new' or 'all'
+            let hasHistoricalSplit = false;
             let tahunColIdx = -1;
+            let indexedRows = []; // { origIdx, rowKey, isHistorical, cells }
+            let filteredRows = [];
+            let selectedKeys = new Set();
 
             function escapeHtml(s) {
                 return String(s == null ? '' : s)
@@ -408,30 +426,94 @@
                 return Number.isFinite(n) ? n : NaN;
             }
 
-            function setupYearFilter(tbl) {
+            function getRowStatus(rowKey) {
+                const v = rowVerifications[rowKey];
+                if (!v) return 'pending';
+                return Number(v.accepted) === 1 ? 'verified' : 'revisi';
+            }
+
+            function prepareIndexedRows(tbl) {
                 tahunColIdx = -1;
                 tbl.headers.forEach((h, idx) => {
                     if (String(h || '').trim().toLowerCase() === 'tahun') tahunColIdx = idx;
                 });
 
-                const wrap = document.getElementById('pvYearFilterWrap');
-                const sel = document.getElementById('pvYearFilter');
-                if (tahunColIdx >= 0) {
-                    const years = Array.from(new Set(tbl.rows.map(r => String(r[tahunColIdx] || '').trim()).filter(v => v && v !== '-'))).sort().reverse();
-                    if (years.length > 1) {
-                        sel.innerHTML = '<option value="">Semua Tahun (' + years.length + ')</option>';
-                        years.forEach(y => {
-                            const opt = document.createElement('option');
-                            opt.value = y;
-                            opt.textContent = 'Tahun ' + y;
-                            sel.appendChild(opt);
-                        });
-                        wrap.classList.remove('d-none');
-                        return;
+                let newCount = 0;
+                let histCount = 0;
+
+                indexedRows = tbl.rows.map((cells, idx) => {
+                    const rowKey = 'row_' + idx;
+                    let isHist = false;
+                    if (tahunColIdx >= 0) {
+                        const y = parseInt(String(cells[tahunColIdx] || '').trim(), 10);
+                        if (!isNaN(y) && y >= 1900 && y < datasetTargetYear) {
+                            isHist = true;
+                        }
                     }
+                    if (isHist) histCount++; else newCount++;
+                    return { origIdx: idx, rowKey, isHistorical: isHist, cells };
+                });
+
+                hasHistoricalSplit = (histCount > 0 && newCount > 0);
+                const scopeWrap = document.getElementById('pvScopeWrap');
+                if (hasHistoricalSplit) {
+                    activeScope = 'new';
+                    document.getElementById('cntScopeNew').textContent = newCount.toLocaleString('id-ID');
+                    document.getElementById('cntScopeAll').textContent = indexedRows.length.toLocaleString('id-ID');
+                    scopeWrap.classList.remove('d-none');
+                    updateScopeButtons();
+                } else {
+                    activeScope = 'all';
+                    scopeWrap.classList.add('d-none');
                 }
-                sel.value = '';
-                wrap.classList.add('d-none');
+
+                selectedKeys.clear();
+                updateSummaryBadges();
+            }
+
+            function updateScopeButtons() {
+                document.querySelectorAll('#pvScopeGroup button').forEach(btn => {
+                    const sc = btn.getAttribute('data-scope');
+                    if (sc === activeScope) {
+                        btn.classList.remove('btn-outline-primary');
+                        btn.classList.add('btn-primary', 'active');
+                    } else {
+                        btn.classList.remove('btn-primary', 'active');
+                        btn.classList.add('btn-outline-primary');
+                    }
+                });
+            }
+
+            function getTargetScopeRows() {
+                return hasHistoricalSplit ? indexedRows.filter(r => !r.isHistorical) : indexedRows;
+            }
+
+            function updateSummaryBadges() {
+                const targetRows = getTargetScopeRows();
+                let verified = 0, revisi = 0, pending = 0;
+                targetRows.forEach(r => {
+                    const st = getRowStatus(r.rowKey);
+                    if (st === 'verified') verified++;
+                    else if (st === 'revisi') revisi++;
+                    else pending++;
+                });
+                document.getElementById('sumVerified').textContent = verified.toLocaleString('id-ID');
+                document.getElementById('sumRevisi').textContent = revisi.toLocaleString('id-ID');
+                document.getElementById('sumPending').textContent = pending.toLocaleString('id-ID');
+            }
+
+            function updateBulkButtons() {
+                const cnt = selectedKeys.size;
+                const btnApp = document.getElementById('btnBulkApprove');
+                const btnRej = document.getElementById('btnBulkReject');
+                if (btnApp) {
+                    btnApp.disabled = cnt === 0;
+                    document.getElementById('selectedCountApprove').textContent = cnt;
+                }
+                if (btnRej) {
+                    btnRej.disabled = cnt === 0;
+                    document.getElementById('selectedCountReject').textContent = cnt;
+                }
             }
 
             function applyTableFilterAndRender(resetPage = true) {
@@ -440,24 +522,35 @@
 
                 if (resetPage) currentPage = 1;
                 const q = (document.getElementById('pvSearchInput')?.value || '').trim().toLowerCase();
-                const yFilter = (document.getElementById('pvYearFilter')?.value || '').trim();
+                const statusFilter = (document.getElementById('pvStatusFilter')?.value || '').trim();
                 const perPage = parseInt(document.getElementById('pvPerPage')?.value || '25', 10);
 
-                filteredRows = tbl.rows.filter(r => {
-                    if (yFilter && tahunColIdx >= 0 && String(r[tahunColIdx] || '').trim() !== yFilter) {
-                        return false;
+                filteredRows = indexedRows.filter(item => {
+                    if (activeScope === 'new' && item.isHistorical) return false;
+                    if (statusFilter) {
+                        const st = getRowStatus(item.rowKey);
+                        if (st !== statusFilter) return false;
                     }
                     if (q) {
-                        return r.some(cell => String(cell || '').toLowerCase().includes(q));
+                        return item.cells.some(c => String(c || '').toLowerCase().includes(q));
                     }
                     return true;
                 });
 
                 // Render headers
-                let theadHtml = '<tr><th class="text-center" style="width: 48px;">No</th>';
+                let theadHtml = '<tr>';
+                if (canVerify) {
+                    theadHtml += '<th class="text-center" style="width: 38px;"><input type="checkbox" class="form-check-input" id="pvCheckAll" title="Pilih semua di halaman ini"></th>';
+                }
+                theadHtml += '<th class="text-center" style="width: 46px;">No</th>';
                 tbl.headers.forEach(h => {
                     theadHtml += '<th>' + escapeHtml(h) + '</th>';
                 });
+                theadHtml += '<th class="text-center" style="min-width: 130px;">Status</th>';
+                theadHtml += '<th style="min-width: 190px;">Catatan Revisi</th>';
+                if (canVerify) {
+                    theadHtml += '<th class="text-center" style="min-width: 155px;">Aksi</th>';
+                }
                 theadHtml += '</tr>';
                 document.getElementById('pvThead').innerHTML = theadHtml;
 
@@ -467,19 +560,78 @@
                 if (currentPage > totalPages) currentPage = totalPages;
                 const start = (currentPage - 1) * perPage;
                 const pageRows = filteredRows.slice(start, start + perPage);
+                const colSpanTotal = tbl.headers.length + (canVerify ? 5 : 3);
 
                 if (pageRows.length === 0) {
                     document.getElementById('pvTbody').innerHTML =
-                        '<tr><td colspan="' + (tbl.headers.length + 1) + '" class="text-center py-4 text-muted">Tidak ada baris yang cocok dengan pencarian.</td></tr>';
+                        '<tr><td colspan="' + colSpanTotal + '" class="text-center py-4 text-muted">Tidak ada baris yang cocok dengan filter.</td></tr>';
                 } else {
                     let tbodyHtml = '';
-                    pageRows.forEach((r, idx) => {
-                        tbodyHtml += '<tr><td class="text-center text-muted">' + (start + idx + 1) + '</td>';
-                        r.forEach((c, cIdx) => {
+                    pageRows.forEach((item, idx) => {
+                        const ver = rowVerifications[item.rowKey];
+                        const st = getRowStatus(item.rowKey);
+                        const rowClass = item.isHistorical
+                            ? 'row-historical'
+                            : (st === 'verified' ? 'row-verified' : (st === 'revisi' ? 'row-revisi' : ''));
+                        const isChecked = selectedKeys.has(item.rowKey) ? 'checked' : '';
+
+                        tbodyHtml += '<tr class="' + rowClass + '">';
+                        if (canVerify) {
+                            if (item.isHistorical) {
+                                tbodyHtml += '<td class="text-center text-muted"><i class="bi bi-lock-fill" title="Data historis tahun sebelumnya"></i></td>';
+                            } else {
+                                tbodyHtml += '<td class="text-center"><input type="checkbox" class="form-check-input pv-row-check" value="' + item.rowKey + '" ' + isChecked + '></td>';
+                            }
+                        }
+                        tbodyHtml += '<td class="text-center text-muted">' + (start + idx + 1) + '</td>';
+
+                        item.cells.forEach((c, cIdx) => {
                             const hLower = String(tbl.headers[cIdx] || '').toLowerCase();
                             const isMono = hLower.includes('kode') || hLower === 'tahun';
                             tbodyHtml += '<td class="' + (isMono ? 'font-monospace' : '') + '">' + escapeHtml(c !== '' ? c : '-') + '</td>';
                         });
+
+                        // Status column
+                        let statusHtml = '';
+                        if (item.isHistorical) {
+                            statusHtml = '<span class="badge bg-secondary text-white">Historis</span>';
+                        } else if (st === 'verified') {
+                            statusHtml = '<span class="badge bg-success text-white"><i class="bi bi-check-circle me-1"></i>Terverifikasi</span>';
+                        } else if (st === 'revisi') {
+                            statusHtml = '<span class="badge bg-danger text-white"><i class="bi bi-x-circle me-1"></i>Revisi</span>';
+                        } else {
+                            statusHtml = '<span class="badge bg-warning text-dark">Belum Dicek</span>';
+                        }
+                        tbodyHtml += '<td class="text-center">' + statusHtml + '</td>';
+
+                        // Catatan Revisi column (inline input for Walidata, text for read-only)
+                        if (canVerify && !item.isHistorical) {
+                            const existingNote = (ver && ver.comment) ? ver.comment : '';
+                            tbodyHtml += '<td style="min-width: 220px;">' +
+                                '<input type="text" class="form-control form-control-sm pv-row-note ' + (st === 'revisi' ? 'border-danger text-danger' : '') + '" ' +
+                                'data-key="' + item.rowKey + '" value="' + escapeHtml(existingNote) + '" ' +
+                                'placeholder="Ketik catatan lalu Enter / klik Revisi...">' +
+                            '</td>';
+                        } else {
+                            let noteHtml = '<span class="text-muted small">-</span>';
+                            if (ver && ver.comment) {
+                                noteHtml = '<div class="small text-danger" style="white-space: normal; max-width: 240px;">' + escapeHtml(ver.comment) + '</div>';
+                            }
+                            tbodyHtml += '<td>' + noteHtml + '</td>';
+                        }
+
+                        // Aksi column
+                        if (canVerify) {
+                            if (item.isHistorical) {
+                                tbodyHtml += '<td class="text-center text-muted small">-</td>';
+                            } else {
+                                tbodyHtml += '<td class="text-center"><div class="d-inline-flex gap-1">' +
+                                    '<button type="button" class="btn btn-sm ' + (st === 'verified' ? 'btn-success' : 'btn-outline-success') + ' py-0 px-2 btn-row-approve" data-key="' + item.rowKey + '" title="Setujui baris ini"><i class="bi bi-check-lg"></i> Setuju</button>' +
+                                    '<button type="button" class="btn btn-sm ' + (st === 'revisi' ? 'btn-danger' : 'btn-outline-danger') + ' py-0 px-2 btn-row-reject" data-key="' + item.rowKey + '" title="Tandai revisi &amp; tulis catatan"><i class="bi bi-x-lg"></i> Revisi</button>' +
+                                '</div></td>';
+                            }
+                        }
+
                         tbodyHtml += '</tr>';
                     });
                     document.getElementById('pvTbody').innerHTML = tbodyHtml;
@@ -489,41 +641,78 @@
                 const end = Math.min(start + pageRows.length, total);
                 document.getElementById('pvInfoText').innerHTML = total === 0
                     ? 'Menampilkan 0 data'
-                    : 'Menampilkan <strong>' + (start + 1).toLocaleString('id-ID') + '–' + end.toLocaleString('id-ID') + '</strong> dari <strong>' + total.toLocaleString('id-ID') + '</strong> baris' +
-                      (total !== tbl.rows.length ? ' (difilter dari ' + tbl.rows.length.toLocaleString('id-ID') + ' total baris)' : '');
+                    : 'Menampilkan <strong>' + (start + 1).toLocaleString('id-ID') + '–' + end.toLocaleString('id-ID') + '</strong> dari <strong>' + total.toLocaleString('id-ID') + '</strong> baris';
 
-                // Pagination controls
+                // Pagination
                 const pagEl = document.getElementById('pvPagination');
                 if (totalPages <= 1) {
                     pagEl.innerHTML = '';
                 } else {
                     let pagHtml = '<li class="page-item ' + (currentPage === 1 ? 'disabled' : '') + '"><a class="page-link" href="#" data-page="' + (currentPage - 1) + '">&laquo;</a></li>';
-                    const windowStart = Math.max(1, currentPage - 2);
-                    const windowEnd = Math.min(totalPages, currentPage + 2);
-                    if (windowStart > 1) {
+                    const ws = Math.max(1, currentPage - 2);
+                    const we = Math.min(totalPages, currentPage + 2);
+                    if (ws > 1) {
                         pagHtml += '<li class="page-item"><a class="page-link" href="#" data-page="1">1</a></li>';
-                        if (windowStart > 2) pagHtml += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                        if (ws > 2) pagHtml += '<li class="page-item disabled"><span class="page-link">...</span></li>';
                     }
-                    for (let p = windowStart; p <= windowEnd; p++) {
+                    for (let p = ws; p <= we; p++) {
                         pagHtml += '<li class="page-item ' + (p === currentPage ? 'active' : '') + '"><a class="page-link" href="#" data-page="' + p + '">' + p + '</a></li>';
                     }
-                    if (windowEnd < totalPages) {
-                        if (windowEnd < totalPages - 1) pagHtml += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                    if (we < totalPages) {
+                        if (we < totalPages - 1) pagHtml += '<li class="page-item disabled"><span class="page-link">...</span></li>';
                         pagHtml += '<li class="page-item"><a class="page-link" href="#" data-page="' + totalPages + '">' + totalPages + '</a></li>';
                     }
                     pagHtml += '<li class="page-item ' + (currentPage === totalPages ? 'disabled' : '') + '"><a class="page-link" href="#" data-page="' + (currentPage + 1) + '">&raquo;</a></li>';
                     pagEl.innerHTML = pagHtml;
                 }
+
+                updateBulkButtons();
             }
 
+            function submitRowVerification(fields, accepted, comment = '') {
+                if (!fields || !fields.length) return;
+                $.ajax({
+                    url: verifyRowsUrl,
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    headers: { 'X-CSRF-TOKEN': csrfToken, 'Accept': 'application/json' },
+                    data: JSON.stringify({ fields: fields, accepted: accepted, comment: comment }),
+                    success: function(res) {
+                        if (res.ok && res.statuses) {
+                            Object.keys(res.statuses).forEach(k => {
+                                rowVerifications[k] = res.statuses[k];
+                                selectedKeys.delete(k);
+                            });
+                            updateSummaryBadges();
+                            applyTableFilterAndRender(false);
+                            if (typeof Toast !== 'undefined') {
+                                Toast.fire({ icon: 'success', title: res.message });
+                            }
+                        }
+                    },
+                    error: function(xhr) {
+                        const msg = xhr.responseJSON?.message || 'Gagal menyimpan status verifikasi.';
+                        Swal.fire('Error', msg, 'error');
+                    }
+                });
+            }
+
+            // Events: Filter, Search, Scope, Pagination
             document.getElementById('pvSearchInput')?.addEventListener('input', () => applyTableFilterAndRender(true));
-            document.getElementById('pvYearFilter')?.addEventListener('change', () => applyTableFilterAndRender(true));
+            document.getElementById('pvStatusFilter')?.addEventListener('change', () => applyTableFilterAndRender(true));
             document.getElementById('pvPerPage')?.addEventListener('change', () => applyTableFilterAndRender(true));
             document.getElementById('pvTableSelect')?.addEventListener('change', function() {
                 activeTableIdx = parseInt(this.value, 10) || 0;
-                setupYearFilter(previewTables[activeTableIdx]);
+                prepareIndexedRows(previewTables[activeTableIdx]);
                 applyTableFilterAndRender(true);
                 setupChartSelectors();
+            });
+            document.querySelectorAll('#pvScopeGroup button').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    activeScope = this.getAttribute('data-scope') || 'all';
+                    updateScopeButtons();
+                    applyTableFilterAndRender(true);
+                });
             });
             document.getElementById('pvPagination')?.addEventListener('click', function(e) {
                 const a = e.target.closest('a[data-page]');
@@ -536,8 +725,149 @@
                 }
             });
 
-            // Initialize preview table
-            setupYearFilter(previewTables[activeTableIdx]);
+            // Events: Checkboxes & Row Buttons
+            $(document).on('change', '#pvCheckAll', function() {
+                const checked = this.checked;
+                $('#pvTbody .pv-row-check').each(function() {
+                    this.checked = checked;
+                    if (checked) selectedKeys.add(this.value);
+                    else selectedKeys.delete(this.value);
+                });
+                updateBulkButtons();
+            });
+
+            $(document).on('change', '.pv-row-check', function() {
+                if (this.checked) selectedKeys.add(this.value);
+                else selectedKeys.delete(this.value);
+                updateBulkButtons();
+            });
+
+            $(document).on('click', '.btn-row-approve', function() {
+                const key = $(this).data('key');
+                submitRowVerification([key], 1, '');
+            });
+
+            $(document).on('click', '.btn-row-reject', function() {
+                const key = $(this).data('key');
+                const $tr = $(this).closest('tr');
+                const $noteInput = $tr.find('.pv-row-note');
+                const noteVal = ($noteInput.val() || '').trim();
+                submitRowVerification([key], 0, noteVal);
+                if (!noteVal) {
+                    setTimeout(() => {
+                        $('#pvTbody .pv-row-note[data-key="' + key + '"]').focus();
+                    }, 150);
+                }
+            });
+
+            // Inline note: Enter saves immediately as Revisi; blur auto-saves if changed & non-empty (or already revisi)
+            $(document).on('keydown', '.pv-row-note', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const key = $(this).data('key');
+                    const noteVal = ($(this).val() || '').trim();
+                    submitRowVerification([key], 0, noteVal);
+                }
+            });
+
+            $(document).on('blur', '.pv-row-note', function() {
+                const key = $(this).data('key');
+                const noteVal = ($(this).val() || '').trim();
+                const prevComment = (rowVerifications[key]?.comment || '').trim();
+                const prevStatus = getRowStatus(key);
+                if (noteVal !== prevComment && (noteVal !== '' || prevStatus === 'revisi')) {
+                    submitRowVerification([key], 0, noteVal);
+                }
+            });
+
+            // Bulk buttons (inline, no popup)
+            $('#btnBulkApprove').on('click', function() {
+                const keys = Array.from(selectedKeys);
+                if (!keys.length) return;
+                submitRowVerification(keys, 1, '');
+            });
+
+            $('#btnBulkReject').on('click', function() {
+                const keys = Array.from(selectedKeys);
+                if (!keys.length) return;
+                const bulkNote = ($('#bulkRevisiNote').val() || '').trim();
+                submitRowVerification(keys, 0, bulkNote);
+                $('#bulkRevisiNote').val('');
+            });
+
+            $('#bulkRevisiNote').on('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!$('#btnBulkReject').prop('disabled')) {
+                        $('#btnBulkReject').click();
+                    }
+                }
+            });
+
+            $('#btnApproveAllScope').on('click', function() {
+                const keys = getTargetScopeRows().map(r => r.rowKey);
+                if (!keys.length) return;
+                Swal.fire({
+                    title: 'Setujui semua ' + keys.length + ' baris?',
+                    text: 'Seluruh baris data yang ditampilkan akan ditandai Terverifikasi.',
+                    icon: 'question',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Setujui Semua',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#198754',
+                }).then(res => {
+                    if (res.isConfirmed) {
+                        submitRowVerification(keys, 1, '');
+                    }
+                });
+            });
+
+            // General Revision Note submit
+            $('#btnSubmitGeneralRevisi').on('click', function() {
+                const catatan = ($('#generalRevisiNote').val() || '').trim();
+                if (!catatan) {
+                    Swal.fire('Perhatian', 'Silakan isi catatan revisi terlebih dahulu.', 'warning');
+                    $('#generalRevisiNote').focus();
+                    return;
+                }
+                Swal.fire({
+                    title: 'Kirim Catatan Revisi?',
+                    text: 'Catatan revisi akan disimpan dan status dataset akan diubah menjadi Revisi untuk diperbaiki oleh Produsen Data.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Ya, Kirim Revisi',
+                    cancelButtonText: 'Batal',
+                    confirmButtonColor: '#dc3545',
+                }).then(res => {
+                    if (res.isConfirmed) {
+                        $.ajax({
+                            url: '{{ route("walidata.verifikasi.catatan-revisi", $data->id) }}',
+                            type: 'POST',
+                            data: {
+                                _token: csrfToken,
+                                catatan: catatan,
+                                tahapan: 'pemeriksaan'
+                            },
+                            success: function(resp) {
+                                if (resp.ok) {
+                                    Swal.fire('Berhasil', resp.message || 'Catatan revisi berhasil disimpan.', 'success').then(() => {
+                                        window.location.reload();
+                                    });
+                                } else {
+                                    Swal.fire('Error', resp.message || 'Gagal menyimpan catatan revisi.', 'error');
+                                }
+                            },
+                            error: function(xhr) {
+                                const msg = xhr.responseJSON?.message || 'Gagal menyimpan catatan revisi.';
+                                Swal.fire('Error', msg, 'error');
+                            }
+                        });
+                    }
+                });
+            });
+
+            // Init table
+            prepareIndexedRows(previewTables[activeTableIdx]);
             applyTableFilterAndRender(true);
 
             // --- Grafik Tab ---
@@ -613,7 +943,7 @@
                 }
 
                 const yIdx = parseInt(yVal, 10);
-                const rowsSource = filteredRows.length > 0 ? filteredRows : tbl.rows;
+                const rowsSource = tbl.rows;
                 let categories = [];
                 const series = [];
 
@@ -632,7 +962,6 @@
                     categories = xOrder;
                     gOrder.forEach(gv => series.push({ name: gv, data: xOrder.map(xv => mat[gv][xv] ?? 0) }));
                 } else {
-                    // Aggregate by unique X so multi-row tables remain clean and readable
                     const xOrder = [], xSet = new Set(), sums = {};
                     rowsSource.forEach(r => {
                         const xv = String(r[xIdx] || '-').trim();
@@ -679,110 +1008,8 @@
             document.getElementById('verifAxisX')?.addEventListener('change', renderVerifChart);
             document.getElementById('verifGroupBy')?.addEventListener('change', renderVerifChart);
             document.getElementById('verifAxisY')?.addEventListener('change', renderVerifChart);
-
             document.getElementById('tab-preview-chart-btn')?.addEventListener('shown.bs.tab', renderVerifChart);
         });
     </script>
     @endif
 @endsection
-
-@push('js')
-    <script>
-        $(function() {
-            $('button.btn-actions').on('click', function(e) {
-                e.preventDefault();
-                let isAccept = $(this).hasClass('btn-accept');
-                let isReject = $(this).hasClass('btn-reject');
-                if (isAccept || isReject) {
-                    Swal.fire({
-                        title: 'Apakah Anda yakin ingin mengkonfirmasi?',
-                        showCancelButton: true,
-                        confirmButtonText: isAccept ? 'Ya, Setuju' : 'Ya, Revisi',
-                        cancelButtonText: 'Batal',
-                        confirmButtonColor: isAccept ? '#28a745' : '#dc3545',
-                        cancelButtonColor: '#6c757d',
-                    }).then((result) => {
-                        if (result.isConfirmed) {
-                            $.ajax({
-                                    url: '{{ route('verifikasi.verify', $data->id) }}',
-                                    method: 'PATCH',
-                                    data: {
-                                        category: 'berkas',
-                                        accepted: isAccept ? 1 : 0,
-                                        field: $(this).data('name')
-                                    }
-                                })
-                                .then((r) => {
-                                    let inputValue = '';
-                                    if (r.comment) {
-                                        inputValue = r.comment;
-                                    }
-                                    Swal.fire({
-                                        title: 'Komentar untuk field ini',
-                                        input: 'textarea',
-                                        inputValue: inputValue,
-                                        inputAttributes: {
-                                            autocapitalize: 'off',
-                                            spellCheck: false,
-                                        },
-                                        showCancelButton: true,
-                                        confirmButtonText: 'Simpan',
-                                        showLoaderOnConfirm: true,
-                                        preConfirm: (comment) => {
-                                            return $.post(
-                                                    '{{ route('verifikasi.komentar', $data->id) }}', {
-                                                        field: $(this).data('name'),
-                                                        comment: comment,
-                                                        category: 'berkas'
-                                                    })
-                                                .then(response => {
-                                                    if (!response.ok) {
-                                                        throw new Error(response.message)
-                                                    }
-                                                    return response;
-                                                })
-                                                .catch(error => {
-                                                    Swal.showValidationMessage(`Request gagal: ${error}`)
-                                                })
-                                        },
-                                        allowOutsideClick: () => !Swal.isLoading()
-                                    }).then((result) => {
-                                        Toast.fire({
-                                            icon: result.value.ok ? 'success' : 'error',
-                                            title: result.value.message
-                                        });
-                                        location.reload();
-                                    });
-                                })
-                                .catch(() => Toast.fire({
-                                    icon: 'error',
-                                    title: 'Gagal menyimpan perubahan'
-                                }));
-                        }
-                    });
-                } else {
-                    $.ajax({
-                            url: '{{ route('verifikasi.verify', $data->id) }}',
-                            method: 'PATCH',
-                            data: {
-                                category: 'berkas',
-                                accepted: null,
-                                field: $(this).data('name')
-                            }
-                        })
-                        .then((r) => {
-                            Toast.fire({
-                                icon: r.ok ? 'success' : 'error',
-                                title: r.message
-                            });
-                            location.reload();
-                        })
-                        .catch(() => Toast.fire({
-                            icon: 'error',
-                            title: 'Gagal menyimpan perubahan'
-                        }));
-                }
-            });
-        });
-    </script>
-@endpush

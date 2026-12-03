@@ -349,9 +349,7 @@ class PengumpulanController extends Controller
 
 
 
-        if (in_array($data->status_id, [Data::STATUS_REVISI, Data::STATUS_PROSES_VERIFIKASI, Data::STATUS_SIAP_PUBLIKASI, Data::STATUS_TERPUBLIKASI])) {
-            $data->load('verifikasi');
-        }
+        $data->load('verifikasi');
 
         $existingBerkas = $data->berkas->map(function ($b) use ($data) {
 
