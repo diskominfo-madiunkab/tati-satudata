@@ -169,13 +169,13 @@
                                         <span><i class="bi bi-building me-1"></i>{{ $data->opd->nama_opd }}</span>
                                     @endif
                                     @if ($data->is_from_walidata && !empty($data->value_sipd))
-                                        <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">
+                                        <span class="badge bg-info text-dark">
                                             Value E-Walidata: {{ $data->value_sipd }}
                                         </span>
                                     @endif
                                 </div>
                             </div>
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+                            <span class="badge bg-primary text-white px-3 py-2">
                                 Total Berkas: {{ count($existingBerkas) }}
                             </span>
                         </div>
@@ -216,11 +216,11 @@
                                             </td>
                                             <td class="text-center">
                                                 @if (!$v)
-                                                    <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Belum Dicek</span>
+                                                    <span class="badge bg-warning text-dark px-2 py-1">Belum Dicek</span>
                                                 @elseif ($v->accepted)
-                                                    <span class="badge bg-success-subtle text-success border border-success-subtle"><i class="bi bi-check-circle me-1"></i>Disetujui</span>
+                                                    <span class="badge bg-success text-white px-2 py-1"><i class="bi bi-check-circle me-1"></i>Disetujui</span>
                                                 @else
-                                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle"><i class="bi bi-x-circle me-1"></i>Revisi</span>
+                                                    <span class="badge bg-danger text-white px-2 py-1"><i class="bi bi-x-circle me-1"></i>Revisi</span>
                                                 @endif
                                             </td>
                                             @if ($data->status_id == \App\Models\Data::STATUS_PROSES_VERIFIKASI)
