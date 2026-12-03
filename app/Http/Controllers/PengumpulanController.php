@@ -72,7 +72,7 @@ class PengumpulanController extends Controller
     {
         $year = date('Y');
         // $year = '2022';
-        $data = Data::whereIn('status_id', [Data::STATUS_SETUJU_STANDART_DATA])
+        $data = Data::whereIn('status_id', [Data::STATUS_SETUJU, Data::STATUS_PROSES_PENGUMPULAN, Data::STATUS_SETUJU_STANDART_DATA, Data::STATUS_REVISI_STANDART_DATA, Data::STATUS_PENGAJUAN_STANDART_DATA])
             ->when(auth()->user()->hasAnyRole('produsen'), fn($q) => $q->where('opd_id', auth()->user()->opd_id))
             ->with(['opd', 'status', 'berkas', 'indikator', 'variabel', 'standar', 'kegiatan'])
             ->where('tahun', $year)
@@ -89,7 +89,7 @@ class PengumpulanController extends Controller
         if ($request->ajax()) {
             // dd($request->all());
             $query =
-                Data::whereIn('status_id', [Data::STATUS_SETUJU_STANDART_DATA])
+                Data::whereIn('status_id', [Data::STATUS_SETUJU, Data::STATUS_PROSES_PENGUMPULAN, Data::STATUS_SETUJU_STANDART_DATA, Data::STATUS_REVISI_STANDART_DATA, Data::STATUS_PENGAJUAN_STANDART_DATA])
                 ->when(auth()->user()->hasAnyRole('produsen'), fn($q) => $q->where('opd_id', auth()->user()->opd_id))
                 ->with(['opd', 'status', 'berkas', 'indikator', 'variabel', 'standar', 'kegiatan']);
             if (Auth::user()->role_id == 4) {
@@ -231,7 +231,7 @@ class PengumpulanController extends Controller
         if ($status == 'pengumpulan') {
             $year = $request->tahun;
             $opd = $request->opd;
-            $data = Data::whereIn('status_id', [Data::STATUS_SETUJU])
+            $data = Data::whereIn('status_id', [Data::STATUS_SETUJU, Data::STATUS_PROSES_PENGUMPULAN, Data::STATUS_SETUJU_STANDART_DATA, Data::STATUS_REVISI_STANDART_DATA, Data::STATUS_PENGAJUAN_STANDART_DATA])
                 ->when(auth()->user()->hasAnyRole('produsen'), fn($q) => $q->where('opd_id', auth()->user()->opd_id))
                 ->with(['opd', 'status', 'berkas', 'indikator', 'variabel', 'standar', 'kegiatan'])
                 ->latest();

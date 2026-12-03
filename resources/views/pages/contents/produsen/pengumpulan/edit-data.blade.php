@@ -35,7 +35,7 @@ dd($data);
                 <div class="col-lg-12">
                     <!-- Direct Portal Interactive Data Grid (Halaman 30 & 31) -->
                     @php
-                        $canEditGrid = auth()->user()->hasAnyRole('produsen') && in_array($data->status_id, [10, 7, 1, 4]);
+                        $canEditGrid = auth()->user()->hasAnyRole('produsen') && in_array($data->status_id, [1, 4, 7, 10, 12, 13]);
                         $backUrl = $data->status_id == 7
                             ? (auth()->user()->hasAnyRole('produsen') ? '/data_produsen/verifikasi/revisi' : '/data_walidata/verifikasi/revisi')
                             : (auth()->user()->hasAnyRole('produsen') ? '/data_produsen/pengumpulan' : '/data_walidata/pengumpulan');
@@ -928,7 +928,7 @@ dd($data);
         @endif
 
         function renderGridFromData(headers, rows, lockedRowCount = 0) {
-            const canEditGrid = {{ (auth()->user()->hasAnyRole('produsen') && in_array($data->status_id, [10, 7, 1, 4])) ? 'true' : 'false' }};
+            const canEditGrid = {{ (auth()->user()->hasAnyRole('produsen') && in_array($data->status_id, [1, 4, 7, 10, 12, 13])) ? 'true' : 'false' }};
             const currentDatasetYear = {{ intval($data->tahun ?? date('Y')) }};
 
             function escapeGridText(str) {
@@ -1062,7 +1062,7 @@ dd($data);
             renderGridFromData(headers, rows);
         }
 
-        const isGridEditable = {{ (auth()->user()->hasAnyRole('produsen') && in_array($data->status_id, [10, 7, 1, 4])) ? 'true' : 'false' }};
+        const isGridEditable = {{ (auth()->user()->hasAnyRole('produsen') && in_array($data->status_id, [1, 4, 7, 10, 12, 13])) ? 'true' : 'false' }};
         const prevGridData = @json($prevGrid ?? null);
         const datasetTargetYear = {{ intval($data->tahun ?? date('Y')) }};
 

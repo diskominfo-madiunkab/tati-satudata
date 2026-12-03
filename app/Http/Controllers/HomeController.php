@@ -60,7 +60,7 @@ class HomeController extends Controller
         $daftardata = Data::count();
         $dataStandarData = Data::whereIn('status_id', [Data::STATUS_PENGAJUAN_STANDART_DATA, Data::STATUS_SETUJU, Data::STATUS_REVISI_STANDART_DATA])->count();
 
-        $dataPengumpulan = Data::whereIn('status_id', [Data::STATUS_SETUJU_STANDART_DATA])->count();
+        $dataPengumpulan = Data::whereIn('status_id', [Data::STATUS_SETUJU, Data::STATUS_PROSES_PENGUMPULAN, Data::STATUS_SETUJU_STANDART_DATA, Data::STATUS_REVISI_STANDART_DATA, Data::STATUS_PENGAJUAN_STANDART_DATA])->count();
         // $dataTelahLengkap = Data::whereIn('status_id', [Data::STATUS_PROSES_VERIFIKASI, Data::STATUS_REVISI, Data::STATUS_SIAP_PUBLIKASI, Data::STATUS_TERPUBLIKASI])->count();
         $dataTelahLengkap = Data::whereIn('status_id', [Data::STATUS_PROSES_VERIFIKASI])->count();
         $dataRevisi = Data::whereIn('status_id', [Data::STATUS_REVISI])->count();
@@ -74,7 +74,7 @@ class HomeController extends Controller
             $dataPrioritas = Data::where('data_prioritas', 1)->where('tahun', $selectedTahun)->count();
             $dataStandarData = Data::whereIn('status_id', [Data::STATUS_PENGAJUAN_STANDART_DATA, Data::STATUS_SETUJU, Data::STATUS_REVISI_STANDART_DATA])->where('tahun', $selectedTahun)->count();
 
-            $dataPengumpulan = Data::whereIn('status_id', [Data::STATUS_SETUJU_STANDART_DATA])->where('tahun', $selectedTahun)->count();
+            $dataPengumpulan = Data::whereIn('status_id', [Data::STATUS_SETUJU, Data::STATUS_PROSES_PENGUMPULAN, Data::STATUS_SETUJU_STANDART_DATA, Data::STATUS_REVISI_STANDART_DATA, Data::STATUS_PENGAJUAN_STANDART_DATA])->where('tahun', $selectedTahun)->count();
             $dataTelahLengkap = Data::whereIn('status_id', [Data::STATUS_PROSES_VERIFIKASI])->where('tahun', $selectedTahun)->count();
             $dataRevisi = Data::whereIn('status_id', [Data::STATUS_REVISI])->where('tahun', $selectedTahun)->count();
             $dataSiapPublish = Data::where('status_id', '=', Data::STATUS_SIAP_PUBLIKASI)->where('tahun', $selectedTahun)->count();
@@ -100,7 +100,7 @@ class HomeController extends Controller
         $daftardata = Data::count();
         $dataPrioritas = Data::where('data_prioritas', 1)->count();
         $dataStandarData = Data::whereIn('status_id', [Data::STATUS_PENGAJUAN_STANDART_DATA, Data::STATUS_SETUJU, Data::STATUS_REVISI_STANDART_DATA])->count();
-        $dataPengumpulan = Data::where('status_id', [Data::STATUS_SETUJU_STANDART_DATA])->count();
+        $dataPengumpulan = Data::whereIn('status_id', [Data::STATUS_SETUJU, Data::STATUS_PROSES_PENGUMPULAN, Data::STATUS_SETUJU_STANDART_DATA, Data::STATUS_REVISI_STANDART_DATA, Data::STATUS_PENGAJUAN_STANDART_DATA])->count();
         $dataRevisi = Data::whereIn('status_id', [Data::STATUS_REVISI])->count();
 
         $dataTelahLengkap = Data::where('status_id', [Data::STATUS_PROSES_VERIFIKASI])->count();
@@ -118,7 +118,7 @@ class HomeController extends Controller
             $dataPrioritas = Data::where('data_prioritas', 1)->where('tahun', $selectedTahun)->count();
             $dataStandarData = Data::whereIn('status_id', [Data::STATUS_PENGAJUAN_STANDART_DATA, Data::STATUS_SETUJU, Data::STATUS_REVISI_STANDART_DATA])->where('tahun', $selectedTahun)->count();
 
-            $dataPengumpulan = Data::where('status_id', [Data::STATUS_SETUJU_STANDART_DATA])->where('tahun', $selectedTahun)->count();
+            $dataPengumpulan = Data::whereIn('status_id', [Data::STATUS_SETUJU, Data::STATUS_PROSES_PENGUMPULAN, Data::STATUS_SETUJU_STANDART_DATA, Data::STATUS_REVISI_STANDART_DATA, Data::STATUS_PENGAJUAN_STANDART_DATA])->where('tahun', $selectedTahun)->count();
             $dataTelahLengkap = Data::where('status_id', [Data::STATUS_PROSES_VERIFIKASI])->where('tahun', $selectedTahun)->count();
             $dataSiapPublish = Data::where('status_id', [Data::STATUS_SIAP_PUBLIKASI])->where('tahun', $selectedTahun)->count();
             $dataTerpublikasi = Data::where('status_id', [Data::STATUS_TERPUBLIKASI])->where('tahun', $selectedTahun)->count();

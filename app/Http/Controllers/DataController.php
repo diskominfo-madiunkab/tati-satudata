@@ -1472,7 +1472,12 @@ class DataController extends Controller
                 ->make(true);
         }
 
-        return view('pages.contents.produsen.indexdata', compact('data', 'draft', 'status', 'tahun', 'opd'));
+        $opdId = Auth::user()->opd_id;
+        $countDraft = Data::where('opd_id', $opdId)->where('status_id', Data::STATUS_DRAFT)->count();
+        $countSetuju = Data::where('opd_id', $opdId)->whereNotIn('status_id', [Data::STATUS_DRAFT, Data::STATUS_TOLAK])->count();
+        $countTolak = Data::where('opd_id', $opdId)->where('status_id', Data::STATUS_TOLAK)->count();
+
+        return view('pages.contents.produsen.indexdata', compact('data', 'draft', 'status', 'tahun', 'opd', 'countDraft', 'countSetuju', 'countTolak'));
     }
 
     public function tolak_konfirmasi(Request $request)
@@ -1524,7 +1529,12 @@ class DataController extends Controller
                 ->make(true);
         }
 
-        return view('pages.contents.produsen.indexdata', compact('data', 'draft', 'status', 'tahun', 'opd'));
+        $opdId = Auth::user()->opd_id;
+        $countDraft = Data::where('opd_id', $opdId)->where('status_id', Data::STATUS_DRAFT)->count();
+        $countSetuju = Data::where('opd_id', $opdId)->whereNotIn('status_id', [Data::STATUS_DRAFT, Data::STATUS_TOLAK])->count();
+        $countTolak = Data::where('opd_id', $opdId)->where('status_id', Data::STATUS_TOLAK)->count();
+
+        return view('pages.contents.produsen.indexdata', compact('data', 'draft', 'status', 'tahun', 'opd', 'countDraft', 'countSetuju', 'countTolak'));
     }
 
     public function pdf(Request $request)

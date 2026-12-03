@@ -32,11 +32,14 @@ $role = auth()->user()->hasAnyRole('produsen') ? 'produsen' : 'walidata';
 
                     @php
                         $isProdusenRole = auth()->user()->hasAnyRole('produsen');
-                        $cntPengumpulan = \App\Models\Data::whereIn('status_id', [\App\Models\Data::STATUS_SETUJU_STANDART_DATA])
+                        $isWalidataPendukung = Auth::user()->role_id == 4;
+                        $cntPengumpulan = \App\Models\Data::whereIn('status_id', [\App\Models\Data::STATUS_SETUJU, \App\Models\Data::STATUS_PROSES_PENGUMPULAN, \App\Models\Data::STATUS_SETUJU_STANDART_DATA, \App\Models\Data::STATUS_REVISI_STANDART_DATA, \App\Models\Data::STATUS_PENGAJUAN_STANDART_DATA])
                             ->when($isProdusenRole, fn($q) => $q->where('opd_id', auth()->user()->opd_id))
+                            ->when($isWalidataPendukung, fn($q) => $q->where(fn($sub) => $sub->where('opd_id', auth()->user()->opd_id)->orWhere('data_prioritas', 1)))
                             ->count();
                         $cntLengkap = \App\Models\Data::whereIn('status_id', [\App\Models\Data::STATUS_PROSES_VERIFIKASI, \App\Models\Data::STATUS_REVISI, \App\Models\Data::STATUS_SIAP_PUBLIKASI, \App\Models\Data::STATUS_TERPUBLIKASI])
                             ->when($isProdusenRole, fn($q) => $q->where('opd_id', auth()->user()->opd_id))
+                            ->when($isWalidataPendukung, fn($q) => $q->where(fn($sub) => $sub->where('opd_id', auth()->user()->opd_id)->orWhere('data_prioritas', 1)))
                             ->count();
                     @endphp
                     <ul class="nav nav-tabs nav-tabs-bordered d-flex text-center" role="tablist">
