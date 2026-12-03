@@ -1074,9 +1074,18 @@ dd($data);
                 if (String(h || '').trim().toLowerCase() === 'tahun') tahunIdx = idx;
             });
 
-            // Identify non-value columns (Kode, Nama, Wilayah, Kabupaten, Kecamatan, Desa, Tahun, Bulan, dll., atau kolom teks non-numerik)
+            // Identify non-value columns (Kode, Nama, Wilayah, Tahun, Bulan, dll., atau kolom teks non-numerik)
+            // Kolom nilai (Jumlah, Total, Nilai, Persentase, Indeks, dll.) selalu dikosongkan agar diisi user.
             const isMetaCol = (idx) => {
                 const h = String(headers[idx] || '').trim().toLowerCase();
+                if (h.includes('jumlah') || h.includes('total') || h.includes('nilai')
+                    || h.includes('persen') || h.includes('rasio') || h.includes('indeks')
+                    || h.includes('angka') || h.includes('rata') || h.includes('volume')
+                    || h.includes('luas') || h.includes('panjang') || h.includes('berat')
+                    || h.includes('skor') || h.includes('capaian') || h.includes('target')
+                    || h.includes('realisasi') || h === 'laki-laki' || h === 'perempuan') {
+                    return false;
+                }
                 if (idx === 0 || h === 'tahun' || h === 'bulan' || h === 'triwulan' || h === 'semester'
                     || h.includes('kode') || h.includes('nama') || h.includes('wilayah') || h.includes('kategori')
                     || h.includes('perangkat') || h.includes('kabupaten') || h.includes('kecamatan')
