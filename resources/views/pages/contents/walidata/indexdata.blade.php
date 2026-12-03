@@ -201,13 +201,11 @@
                 <div class="modal-body">
                     <h6 class="modal-title"><i class="bi bi-caret-right-fill"></i>Sebelum import
                         data menggunakan file excel silahkan mengunduh template data melalui tombol berikut
-                        @foreach ($document as $bkrs)
-                            <form action="{{ url('/download-template', $bkrs->id) }}">
-                                <button type="submit" class="btn btn-sm btn-success">
-                                    <i class="bi bi-download"></i> Template Data
-                                </button>
-                            </form>
-                        @endforeach
+                        <div class="mt-2">
+                            <a href="{{ route('walidata.data.template-import') }}" class="btn btn-sm btn-success">
+                                <i class="bi bi-download"></i> Template Data (.xlsx)
+                            </a>
+                        </div>
                     </h6>
                 </div>
                 <div class="modal-footer">

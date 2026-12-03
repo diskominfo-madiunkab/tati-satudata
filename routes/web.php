@@ -295,6 +295,7 @@ Route::middleware(['role:walidata|pembina|walidatapendukung|administrator', 'aut
     Route::post('/filter_publikasi', [Walidata\PublikasiController::class, 'filter_publikasi'])->name('filter_publikasi');
 
     Route::post('/data_walidata/import', [DataController::class, 'importData'])->middleware(['role:walidata|walidatapendukung|pembina']);
+    Route::get('/data_walidata/template-import-data', [DataController::class, 'downloadTemplateImport'])->name('walidata.data.template-import')->middleware(['role:walidata|walidatapendukung|pembina|administrator|produsen']);
     Route::get('/data_walidata/notif', [DataController::class, 'notif'])->name('notif');
     Route::get('/draft', [DataController::class, 'draft'])->name('draft.wali');
 

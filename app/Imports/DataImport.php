@@ -4,97 +4,191 @@ namespace App\Imports;
 
 use App\Models\Data;
 use App\Models\Opd;
+use App\Models\StandarData;
 use Carbon\Carbon;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 use Maatwebsite\Excel\Imports\HeadingRowFormatter;
-use RealRashid\SweetAlert\Facades\Alert;
 
 HeadingRowFormatter::default('none');
 
 class DataImport implements ToModel, WithHeadingRow, WithMultipleSheets
 {
+    public int $importedCount = 0;
+
     public function sheets(): array
     {
         return [
-            new DataImport,
+            0 => $this,
         ];
+    }
+
+    private function getVal(array $row, array $keys, $default = null)
+    {
+        foreach ($keys as $key) {
+            if (array_key_exists($key, $row) && $row[$key] !== null && trim((string) $row[$key]) !== '') {
+                return trim((string) $row[$key]);
+            }
+        }
+
+        // Case-insensitive fallback on trimmed header keys
+        $normalized = [];
+        foreach ($row as $k => $v) {
+            $normalized[strtolower(trim((string) $k))] = $v;
+        }
+        foreach ($keys as $key) {
+            $lk = strtolower(trim($key));
+            if (array_key_exists($lk, $normalized) && $normalized[$lk] !== null && trim((string) $normalized[$lk]) !== '') {
+                return trim((string) $normalized[$lk]);
+            }
+        }
+
+        return $default;
     }
 
     public function model(array $row)
     {
-        if (empty($row['Nama Data'])) {
+        $rawNamaData = $this->getVal($row, ['Nama Data']);
+        if (empty($rawNamaData)) {
             return null;
         }
 
-        if (! isset($row['OPD'])) {
-            throw new \Exception('Data tidak valid');
-            // Alert::error('error', 'Data tidak valid');
+        // Skip untouched sample row from template
+        if (stripos($rawNamaData, 'Contoh:') === 0) {
+            return null;
         }
 
-        $cek_opd = Opd::select('id')->where('nama_opd', '=', $row['OPD'])->first();
+        $cleanNamaData = preg_replace('/[^\p{L}\p{N}\s\-.,_()%\/\'\"\[\]:]/u', '', strip_tags($rawNamaData));
 
-        if (! $cek_opd) {
-            // Alert::error('error', 'OPD ' . $row['OPD']  . ' tidak ditemukan');
-            throw new \Exception('OPD ' . $row['OPD'] . ' tidak ditemukan');
+        $opdName = $this->getVal($row, ['OPD', 'Produsen Data', 'Produsen Data (PIC)']);
+        if (empty($opdName)) {
+            throw new \Exception('Kolom OPD wajib diisi untuk data "' . $cleanNamaData . '".');
         }
 
-        $existingData = Data::where('opd_id', $cek_opd->id)->where('nama_data', $row['Nama Data'])->where('tahun', $row['Tahun'])->first();
-        // dd($existingData);
+        $cekOpd = Opd::select('id', 'nama_opd')
+            ->whereRaw('LOWER(TRIM(nama_opd)) = ?', [strtolower($opdName)])
+            ->first();
+
+        if (! $cekOpd) {
+            throw new \Exception('OPD "' . $opdName . '" tidak ditemukan. Pastikan nama OPD sesuai Sheet "Referensi OPD & Panduan".');
+        }
+
+        $tahun = (int) ($this->getVal($row, ['Tahun'], date('Y')));
+        if ($tahun < 1900 || $tahun > 2100) {
+            $tahun = (int) date('Y');
+        }
+
+        $existingData = Data::where('opd_id', $cekOpd->id)
+            ->where('nama_data', $cleanNamaData)
+            ->where('tahun', $tahun)
+            ->first();
+
         if ($existingData) {
-            // Alert::error('error', 'Data dengan nama ' . $row['Nama Data']  . '  sudah terdapat pada sistem');
-            throw new \Exception('Data dengan nama ' . $row['Nama Data'] . '  sudah terdapat pada sistem');
+            throw new \Exception('Data "' . $cleanNamaData . '" tahun ' . $tahun . ' untuk OPD "' . $cekOpd->nama_opd . '" sudah terdapat pada sistem.');
         }
-        $jadwalRilisRaw = $row['Jadwal Rilis'] ?? null;
+
+        // Parse Jadwal Rilis (Excel serial, DD-MM-YYYY, or YYYY-MM-DD)
+        $jadwalRilisRaw = $row['Jadwal Rilis'] ?? $this->getVal($row, ['Jadwal Rilis']);
         if (is_numeric($jadwalRilisRaw)) {
             $jadwalRilis = \PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($jadwalRilisRaw)->format('Y-m-d');
-        } elseif (!empty($jadwalRilisRaw)) {
+        } elseif (! empty($jadwalRilisRaw)) {
+            $strDate = trim((string) $jadwalRilisRaw);
             try {
-                $jadwalRilis = Carbon::createFromFormat('d-m-Y', trim((string) $jadwalRilisRaw))->format('Y-m-d');
+                if (preg_match('/^\d{2}-\d{2}-\d{4}$/', $strDate)) {
+                    $jadwalRilis = Carbon::createFromFormat('d-m-Y', $strDate)->format('Y-m-d');
+                } elseif (preg_match('/^\d{2}\/\d{2}\/\d{4}$/', $strDate)) {
+                    $jadwalRilis = Carbon::createFromFormat('d/m/Y', $strDate)->format('Y-m-d');
+                } else {
+                    $jadwalRilis = Carbon::parse($strDate)->format('Y-m-d');
+                }
             } catch (\Throwable $e) {
-                $jadwalRilis = date('Y-m-d', strtotime((string) $jadwalRilisRaw));
+                $jadwalRilis = date('Y-m-d');
             }
         } else {
             $jadwalRilis = date('Y-m-d');
         }
 
-        $klasifikasiRaw = trim((string) ($row['Klasifikasi Data'] ?? ($row['Data Prioritas'] ?? '')));
+        $klasifikasiRaw = (string) ($this->getVal($row, ['Klasifikasi Data', 'Data Prioritas'], ''));
         $isPrioritas = in_array(strtolower($klasifikasiRaw), ['ya', 'prioritas', '1', 'true'], true);
         $dataPrioritas = $isPrioritas ? 1 : 0;
         $klasifikasiData = $isPrioritas ? 'Prioritas' : 'Non-Prioritas';
 
-        $sumberRef = $row['Sumber Referensi'] ?? ($row['Sumber data'] ?? 'RPJMD');
-        $jadwalPemutakhiran = $row['Jadwal Pemutakhiran'] ?? ($row['Periode Data'] ?? 'Tahunan');
+        $jenisRaw = (string) ($this->getVal($row, ['Jenis Data'], 'Indikator'));
+        $jenisData = strcasecmp($jenisRaw, 'Variabel') === 0 ? 'Variabel' : 'Indikator';
+
+        $sumberRef = $this->getVal($row, ['Sumber Referensi', 'Sumber data', 'Sumber Data'], 'RPJMD');
+        $jadwalPemutakhiran = $this->getVal($row, ['Jadwal Pemutakhiran', 'Periode Data'], 'Tahunan');
+        $periodeData = $this->getVal($row, ['Periode Data', 'Jadwal Pemutakhiran'], 'Tahunan');
+        $levelData = $this->getVal($row, ['Level Data'], 'Kabupaten');
+
+        $kodeStandar = $this->getVal($row, ['Kode Standar Data']);
+        $namaStandar = $this->getVal($row, ['Nama Standar']);
+        $konsep = $this->getVal($row, ['Konsep']);
+        $definisi = $this->getVal($row, ['Definisi']);
+        $ukuran = $this->getVal($row, ['Ukuran']);
+        $satuan = $this->getVal($row, ['Satuan']);
+        $klasifikasiPenyajian = $this->getVal($row, ['Klasifikasi Penyajian']);
+
+        // Auto-lengkapi dari Master Standar Data internal jika kode/nama standar cocok
+        if (! empty($kodeStandar) || ! empty($namaStandar)) {
+            $matchedStandar = StandarData::query()
+                ->when(! empty($kodeStandar), fn ($q) => $q->where('kode', $kodeStandar))
+                ->when(empty($kodeStandar) && ! empty($namaStandar), fn ($q) => $q->where('konsep', $namaStandar))
+                ->first();
+            if ($matchedStandar) {
+                $kodeStandar = $kodeStandar ?: $matchedStandar->kode;
+                $konsep = $konsep ?: $matchedStandar->konsep;
+                $definisi = $definisi ?: $matchedStandar->definisi;
+                $ukuran = $ukuran ?: $matchedStandar->ukuran;
+                $satuan = $satuan ?: $matchedStandar->satuan;
+                $klasifikasiPenyajian = $klasifikasiPenyajian ?: $matchedStandar->klasifikasi;
+            }
+        }
 
         $data = Data::create([
-            'kode_ddd' => $row['Kode DDD'] ?? null,
-            'kode_ddp' => $row['Kode DDP'] ?? null,
-            'nama_data' => $row['Nama Data'],
-            'opd_id' => $cek_opd->id,
-            'jenis_data' => $row['Jenis Data'] ?? 'Indikator',
+            'kode_ddd' => $this->getVal($row, ['Kode DDD']),
+            'kode_ddp' => $this->getVal($row, ['Kode DDP']),
+            'nama_data' => $cleanNamaData,
+            'opd_id' => $cekOpd->id,
+            'jenis_data' => $jenisData,
             'sumber_data' => $sumberRef,
             'sumber_referensi' => $sumberRef,
             'klasifikasi_data' => $klasifikasiData,
             'data_prioritas' => $dataPrioritas,
-            'nama_standar' => $row['Nama Standar'] ?? null,
-            'kode_standar_data' => $row['Kode Standar Data'] ?? null,
-            'konsep' => $row['Konsep'] ?? null,
-            'definisi' => $row['Definisi'] ?? null,
-            'ukuran' => $row['Ukuran'] ?? null,
-            'satuan' => $row['Satuan'] ?? null,
-            'klasifikasi_penyajian' => $row['Klasifikasi Penyajian'] ?? null,
-            'kategori_rad' => $row['Kategori RAD'] ?? null,
-            'level_data' => $row['Level Data'] ?? 'Kabupaten',
-            'periode_data' => $row['Periode Data'] ?? $jadwalPemutakhiran,
-            'tahun' => $row['Tahun'] ?? date('Y'),
+            'nama_standar' => $namaStandar,
+            'kode_standar_data' => $kodeStandar,
+            'konsep' => $konsep,
+            'definisi' => $definisi,
+            'ukuran' => $ukuran,
+            'satuan' => $satuan,
+            'klasifikasi_penyajian' => $klasifikasiPenyajian,
+            'kategori_rad' => $this->getVal($row, ['Kategori RAD']),
+            'level_data' => $levelData,
+            'periode_data' => $periodeData,
+            'tahun' => $tahun,
             'jadwal_rilis' => $jadwalRilis,
             'jadwal_pemutakhiran' => $jadwalPemutakhiran,
             'status_id' => Data::STATUS_DRAFT,
             'user_id' => auth()->id(),
         ]);
 
-        // dd($data);
+        // Sinkronisasi ke relasi standar_data agar langsung terbaca di Pengumpulan & Metadata
+        if (! empty($konsep) || ! empty($definisi) || ! empty($ukuran) || ! empty($satuan) || ! empty($klasifikasiPenyajian) || ! empty($kodeStandar)) {
+            $data->standar()->updateOrCreate(
+                ['data_id' => $data->id],
+                [
+                    'kode' => $kodeStandar,
+                    'konsep' => $konsep,
+                    'definisi' => $definisi,
+                    'ukuran' => $ukuran,
+                    'satuan' => $satuan,
+                    'klasifikasi' => $klasifikasiPenyajian,
+                ]
+            );
+        }
+
+        $this->importedCount++;
 
         activity()
             ->causedBy(auth()->id())

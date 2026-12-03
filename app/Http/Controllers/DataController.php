@@ -1635,6 +1635,13 @@ class DataController extends Controller
         return view('pages.contents.walidata.index_get_opd', compact('draft'));
     }
 
+    public function downloadTemplateImport()
+    {
+        $filename = 'Template_Import_Data_SDI_' . date('Y') . '.xlsx';
+
+        return Excel::download(new \App\Exports\DataTemplateExport, $filename);
+    }
+
     public function importData(Request $request)
     {
         $request->validate([
@@ -1642,8 +1649,14 @@ class DataController extends Controller
         ]);
 
         try {
-            Excel::import(new DataImport, $request->file('file'));
-            Alert::success('Berhasil', 'Data berhasil diimport');
+            $importer = new DataImport;
+            Excel::import($importer, $request->file('file'));
+
+            if ($importer->importedCount === 0) {
+                Alert::warning('Perhatian', 'Tidak ada baris data yang diimport. Pastikan Anda mengisi data (bukan hanya baris contoh).');
+            } else {
+                Alert::success('Berhasil', 'Berhasil mengimport ' . $importer->importedCount . ' data baru!');
+            }
 
             return back();
         } catch (\Exception $exception) {
