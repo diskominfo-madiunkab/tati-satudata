@@ -1118,12 +1118,9 @@ dd($data);
                     });
                 }
             } else {
-                // Tahunan: Tahun tersusun ke bawah sebagai baris
-                const years = (level === 'Kecamatan')
-                    ? [String(currentYear)]
-                    : [String(currentYear - 2), String(currentYear - 1), String(currentYear)];
+                // Tahunan: hanya buat baris untuk tahun target dataset (data historis hanya dari prevGridData)
                 entities.forEach(e => {
-                    years.forEach(y => rows.push([e.code, e.name, y, '']));
+                    rows.push([e.code, e.name, String(currentYear), '']);
                 });
             }
 
