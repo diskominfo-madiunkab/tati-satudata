@@ -1204,6 +1204,25 @@ class PengumpulanController extends Controller
             ->when(auth()->user()->hasAnyRole('produsen'), fn($q) => $q->where('opd_id', auth()->user()->opd_id))
             ->findOrFail($id);
 
+        // Sinkronisasi otomatis dari kolom tabel `data` ke relasi `standar_data` jika belum tersinkron
+        if (
+            (!$data->standar || empty($data->standar->konsep) || empty($data->standar->definisi) || empty($data->standar->satuan))
+            && (!empty($data->konsep) || !empty($data->definisi) || !empty($data->satuan))
+        ) {
+            $data->standar()->updateOrCreate(
+                ['data_id' => $data->id],
+                [
+                    'kode' => optional($data->standar)->kode ?: $data->kode_standar_data,
+                    'konsep' => optional($data->standar)->konsep ?: $data->konsep,
+                    'definisi' => optional($data->standar)->definisi ?: $data->definisi,
+                    'ukuran' => optional($data->standar)->ukuran ?: $data->ukuran,
+                    'satuan' => optional($data->standar)->satuan ?: $data->satuan,
+                    'klasifikasi' => optional($data->standar)->klasifikasi ?: $data->klasifikasi_penyajian,
+                ]
+            );
+            $data->load('standar');
+        }
+
         if (!$data->standar || empty($data->standar->konsep) || empty($data->standar->definisi) || empty($data->standar->satuan)) {
             $msg = 'Mohon lengkapi seluruh Standar Data (Konsep, Definisi, Satuan, Ukuran, Klasifikasi) terlebih dahulu!';
             if (!request()->ajax() && !request()->wantsJson()) {

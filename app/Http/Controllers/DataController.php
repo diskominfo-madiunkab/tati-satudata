@@ -676,6 +676,20 @@ class DataController extends Controller
         // dd($create);
 
         if ($create) {
+            if (!empty($konsep) || !empty($definisi) || !empty($ukuran) || !empty($satuan) || !empty($klasifikasiPenyajian) || !empty($kodeStandar)) {
+                $create->standar()->updateOrCreate(
+                    ['data_id' => $create->id],
+                    [
+                        'kode' => $kodeStandar,
+                        'konsep' => $konsep,
+                        'definisi' => $definisi,
+                        'ukuran' => $ukuran,
+                        'satuan' => $satuan,
+                        'klasifikasi' => $klasifikasiPenyajian,
+                    ]
+                );
+            }
+
             activity()->causedBy(auth()->id())->performedOn($create)->log('Menambahkan data: '.$create->nama_data);
 
             if (Auth::user()->role_id == '1') {

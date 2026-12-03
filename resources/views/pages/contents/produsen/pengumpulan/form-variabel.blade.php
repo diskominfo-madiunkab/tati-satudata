@@ -103,7 +103,7 @@
                                     <div class="col-sm-10">
                                         <textarea name="konsep" readonly
                                             class="form-control {{ isset($konsep) ? ($konsep->accepted ? 'is-valid' : 'is-invalid') : '' }}"
-                                            style="height: 100px" spellcheck="false" placeholder="Konsep">{{ old('konsep', optional($getdata->variabel)->konsep ?? optional($getdata->standar)->konsep) }}</textarea>
+                                            style="height: 100px" spellcheck="false" placeholder="Konsep">{{ old('konsep', optional($getdata->variabel)->konsep ?? (optional($getdata->standar)->konsep ?: $getdata->konsep)) }}</textarea>
                                         @if (isset($konsep) && !empty($konsep->comment))
                                             <p class="text-muted text-comment">Komentar: {{ $konsep->comment }}</p>
                                         @endif
@@ -117,7 +117,7 @@
                                     <div class="col-sm-10">
                                         <textarea id="definisi" name="definisi" type="text" readonly
                                             class="form-control {{ isset($definisi) ? ($definisi->accepted ? 'is-valid' : 'is-invalid') : '' }}"
-                                            placeholder="Definisi">{{ old('definisi', optional($getdata->variabel)->definisi ?? optional($getdata->standar)->definisi) }}</textarea>
+                                            placeholder="Definisi">{{ old('definisi', optional($getdata->variabel)->definisi ?? (optional($getdata->standar)->definisi ?: $getdata->definisi)) }}</textarea>
                                         @if (isset($definisi) && !empty($definisi->comment))
                                             <p class="text-muted text-comment">Komentar: {{ $definisi->comment }}</p>
                                         @endif
@@ -190,7 +190,7 @@
                                         <input id="ukuran" name="ukuran" type="text" readonly
                                             class="form-control {{ isset($ukuran) ? ($ukuran->accepted ? 'is-valid' : 'is-invalid') : '' }}"
                                             placeholder="Ukuran"
-                                            value="{{ old('ukuran', optional($getdata->variabel)->ukuran ?? optional($getdata->standar)->ukuran) }}">
+                                            value="{{ old('ukuran', optional($getdata->variabel)->ukuran ?? (optional($getdata->standar)->ukuran ?: $getdata->ukuran)) }}">
                                         @if (isset($ukuran) && !empty($ukuran->comment))
                                             <p class="text-muted text-comment">Komentar: {{ $ukuran->comment }}</p>
                                         @endif
@@ -203,7 +203,7 @@
                                         <input id="satuan" name="satuan" type="text" readonly
                                             class="form-control {{ isset($satuan) ? ($satuan->accepted ? 'is-valid' : 'is-invalid') : '' }}"
                                             placeholder="Satuan"
-                                            value="{{ old('satuan', optional($getdata->variabel)->satuan ?? optional($getdata->standar)->satuan) }}">
+                                            value="{{ old('satuan', optional($getdata->variabel)->satuan ?? (optional($getdata->standar)->satuan ?: $getdata->satuan)) }}">
                                         @if (isset($satuan) && !empty($satuan->comment))
                                             <p class="text-muted text-comment">Komentar: {{ $satuan->comment }}</p>
                                         @endif
@@ -216,7 +216,7 @@
                                     <div class="col-sm-10">
                                         <textarea name="klasifikasi_isian"
                                             class="form-control {{ isset($klasifikasi_isian) ? ($klasifikasi_isian->accepted ? 'is-valid' : 'is-invalid') : '' }}"
-                                            style="height: 100px" spellcheck="false" placeholder="Klasifikasi Isian">{{ old('klasifikasi_isian', optional($getdata->variabel)->klasifikasi_isian ?? optional($getdata->standar)->klasifikasi) }}</textarea>
+                                            style="height: 100px" spellcheck="false" placeholder="Klasifikasi Isian">{{ old('klasifikasi_isian', optional($getdata->variabel)->klasifikasi_isian ?? (optional($getdata->standar)->klasifikasi ?: $getdata->klasifikasi_penyajian)) }}</textarea>
                                         @if (isset($klasifikasi_isian) && !empty($klasifikasi_isian->comment))
                                             <p class="text-muted text-comment">Komentar: {{ $klasifikasi_isian->comment }}
                                             </p>
@@ -315,7 +315,7 @@
                                     <div class="col-sm-10">
                                         <textarea name="konsep" readonly
                                             class="form-control {{ isset($konsep) ? ($konsep->accepted ? 'is-valid' : 'is-invalid') : '' }}"
-                                            style="height: 100px" spellcheck="false" placeholder="Konsep">{{ old('konsep', optional($data->variabel)->konsep ?? optional($data->standar)->konsep) }}</textarea>
+                                            style="height: 100px" spellcheck="false" placeholder="Konsep">{{ old('konsep', optional($data->variabel)->konsep ?? (optional($data->standar)->konsep ?: $data->konsep)) }}</textarea>
                                         @if (isset($konsep) && !empty($konsep->comment))
                                             <p class="text-muted text-comment">Komentar: {{ $konsep->comment }}</p>
                                         @endif
@@ -327,7 +327,7 @@
                                     <div class="col-sm-10">
                                         <textarea id="definisi" name="definisi" type="text" readonly
                                             class="form-control {{ isset($definisi) ? ($definisi->accepted ? 'is-valid' : 'is-invalid') : '' }}"
-                                            placeholder="Definisi">{{ old('definisi', optional($data->variabel)->definisi ?? optional($data->standar)->definisi) }}</textarea>
+                                            placeholder="Definisi">{{ old('definisi', optional($data->variabel)->definisi ?? (optional($data->standar)->definisi ?: $data->definisi)) }}</textarea>
                                         @if (isset($definisi) && !empty($definisi->comment))
                                             <p class="text-muted text-comment">Komentar: {{ $definisi->comment }}</p>
                                         @endif
@@ -400,7 +400,7 @@
                                         <input id="ukuran" name="ukuran" type="text" readonly
                                             class="form-control {{ isset($ukuran) ? ($ukuran->accepted ? 'is-valid' : 'is-invalid') : '' }}"
                                             placeholder="Ukuran"
-                                            value="{{ old('ukuran', optional($data->variabel)->ukuran ?? optional($data->standar)->ukuran) }}">
+                                            value="{{ old('ukuran', optional($data->variabel)->ukuran ?? (optional($data->standar)->ukuran ?: $data->ukuran)) }}">
                                         @if (isset($ukuran) && !empty($ukuran->comment))
                                             <p class="text-muted text-comment">Komentar: {{ $ukuran->comment }}</p>
                                         @endif
@@ -413,7 +413,7 @@
                                         <input id="satuan" name="satuan" type="text" readonly
                                             class="form-control {{ isset($satuan) ? ($satuan->accepted ? 'is-valid' : 'is-invalid') : '' }}"
                                             placeholder="Satuan"
-                                            value="{{ old('satuan', optional($data->variabel)->satuan ?? optional($data->standar)->satuan) }}">
+                                            value="{{ old('satuan', optional($data->variabel)->satuan ?? (optional($data->standar)->satuan ?: $data->satuan)) }}">
                                         @if (isset($satuan) && !empty($satuan->comment))
                                             <p class="text-muted text-comment">Komentar: {{ $satuan->comment }}</p>
                                         @endif
@@ -426,7 +426,7 @@
                                     <div class="col-sm-10">
                                         <textarea name="klasifikasi_isian" readonly
                                             class="form-control {{ isset($klasifikasi_isian) ? ($klasifikasi_isian->accepted ? 'is-valid' : 'is-invalid') : '' }}"
-                                            style="height: 100px" spellcheck="false" placeholder="Klasifikasi Isian">{{ old('klasifikasi_isian', optional($data->variabel)->klasifikasi_isian ?? optional($data->standar)->klasifikasi) }}</textarea>
+                                            style="height: 100px" spellcheck="false" placeholder="Klasifikasi Isian">{{ old('klasifikasi_isian', optional($data->variabel)->klasifikasi_isian ?? (optional($data->standar)->klasifikasi ?: $data->klasifikasi_penyajian)) }}</textarea>
                                         @if (isset($klasifikasi_isian) && !empty($klasifikasi_isian->comment))
                                             <p class="text-muted text-comment">Komentar: {{ $klasifikasi_isian->comment }}
                                             </p>
