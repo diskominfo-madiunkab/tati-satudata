@@ -122,9 +122,6 @@ dd($data);
                                         <button type="button" class="btn btn-primary btn-sm px-3 py-2" id="btnSimpanGridDraft">
                                             <i class="bi bi-save me-1"></i> Simpan Sementara (Draft)
                                         </button>
-                                        <button type="button" class="btn btn-success btn-sm px-3 py-2" id="btnAjukanVerifikasi">
-                                            <i class="bi bi-send-check me-1"></i> Ajukan Verifikasi Walidata
-                                        </button>
                                     </div>
                                 @else
                                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-3 py-2">
@@ -175,7 +172,7 @@ dd($data);
                                     <div>
                                         <strong>Perlu Revisi:</strong> Terdapat <strong>{{ $revisiRowCount }}</strong> baris yang ditandai <strong>Revisi</strong> oleh Walidata (disorot merah pada tabel di bawah).
                                         @if ($canEditGrid)
-                                            Silakan perbaiki nilai pada baris tersebut lalu klik <strong>Ajukan Verifikasi Walidata</strong>.
+                                            Silakan perbaiki nilai pada baris tersebut lalu klik <strong>Simpan Sementara (Draft)</strong>.
                                         @endif
                                     </div>
                                 </div>
