@@ -131,6 +131,10 @@ dd($data);
                             </div>
 
                             @if ($canEditGrid)
+                            <div id="gridSaveAlert" class="alert alert-success d-none py-2 px-3 mb-3 small" role="alert">
+                                <i class="bi bi-check-circle-fill me-2"></i> <span id="gridSaveAlertMsg">Data berhasil disimpan sementara!</span>
+                            </div>
+
                             <!-- Controls (Hanya untuk Produsen) -->
                             <div class="portal-grid-toolbar mb-3">
                                 <div class="row g-2 align-items-end">
@@ -199,12 +203,6 @@ dd($data);
                                     </tbody>
                                 </table>
                             </div>
-
-                            @if ($canEditGrid)
-                            <div id="gridSaveAlert" class="alert alert-success d-none py-2 mb-3" role="alert">
-                                <i class="bi bi-check-circle-fill me-2"></i> <span id="gridSaveAlertMsg">Data berhasil disimpan sementara!</span>
-                            </div>
-                            @endif
 
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-2 border-top">
                                 <a href="{{ $backUrl }}" class="btn btn-sm btn-outline-secondary px-3">
@@ -1383,12 +1381,18 @@ dd($data);
                 success: function(resp) {
                     $('#gridSaveAlert').removeClass('d-none alert-danger').addClass('alert-success');
                     $('#gridSaveAlertMsg').text('Data berhasil disimpan sementara sebagai draft!');
+                    if (typeof Toast !== 'undefined') {
+                        Toast.fire({ icon: 'success', title: 'Data berhasil disimpan sementara (Draft)!' });
+                    }
                     setTimeout(function() { $('#gridSaveAlert').addClass('d-none'); }, 4000);
                     if (typeof callback === 'function') callback();
                 },
                 error: function(err) {
                     $('#gridSaveAlert').removeClass('d-none alert-success').addClass('alert-danger');
                     $('#gridSaveAlertMsg').text('Gagal menyimpan data grid.');
+                    if (typeof Toast !== 'undefined') {
+                        Toast.fire({ icon: 'error', title: 'Gagal menyimpan data grid.' });
+                    }
                 }
             });
         }
