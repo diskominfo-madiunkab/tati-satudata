@@ -274,25 +274,23 @@ $role = auth()->user()->hasAnyRole('produsen') ? 'produsen' : 'walidata';
             "render": function(progress, type, full, meta) {
             var buttonsHtml = '<div class="d-flex flex-row gap-2">';
             
-                if (full.status_id == 10 || full.status_id == 3) {
+                var pengumpulanStatuses = [1, 3, 4, 10, 12, 13];
+                var isPengumpulanStatus = pengumpulanStatuses.includes(Number(full.status_id));
+
+                if (isPengumpulanStatus) {
                 buttonsHtml += '<a class="btn btn-outline-primary btn-sm btn-block" style="width: 100px;" href="/data_' + role + '/pengumpulan/' + full.id + '/data">';
                     buttonsHtml += '<i class="bi bi-files"></i>';
             
-                    if (role == 'produsen' && (full.status_id != 1 || full.status_id != 3 || full.status_id != 4)) {
-                    buttonsHtml += ' Input Berkas</a>';
-                } else if (role == 'produsen') {
-                buttonsHtml += ' View Berkas</a>';
+                    if (role == 'produsen') {
+                    buttonsHtml += ' Input Data</a>';
                 } else {
-                buttonsHtml += ' Berkas</a>';
+                buttonsHtml += ' Lihat Data</a>';
                 }
             
-                // buttonsHtml += '<a class="btn btn-outline-primary btn-sm" href="/data_' + role + '/pengumpulan/' + full.id + '/standar">';
-                //     buttonsHtml += '<i class="bi bi-sim-fill"></i> Standar Data</a>';
                 buttonsHtml += '<a class="btn btn-outline-success btn-sm btn-block" style="width: 100px;" href="/data_' + role + '/pengumpulan/' + full.id + '/' + full.jenis_data.toLowerCase() + '">';
                     buttonsHtml += '<i class="bi bi-bar-chart"></i> Metadata ' + full.jenis_data + '</a>';
             
-                if (role == 'produsen' && progress >= 60 && (full.status_id == 3 || full.status_id == 10 ||
-                full.status_id == 4)) {
+                if (role == 'produsen' && progress >= 60) {
                 buttonsHtml += '<a class="btn btn-verify btn-outline-success btn-block" style="width: 100px;" href="/data_produsen/pengumpulan/' + full.id + '/verifikasi">';
                     buttonsHtml += '<i class="bi bi-check"></i> Siap Verifikasi</a>';
                 }
