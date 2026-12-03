@@ -1074,11 +1074,28 @@ dd($data);
                 if (String(h || '').trim().toLowerCase() === 'tahun') tahunIdx = idx;
             });
 
-            // Identify non-value columns (Kode, Wilayah, Tahun, Bulan, Triwulan, Semester, Nama Perangkat Daerah)
+            // Identify non-value columns (Kode, Nama, Wilayah, Kabupaten, Kecamatan, Desa, Tahun, Bulan, dll., atau kolom teks non-numerik)
             const isMetaCol = (idx) => {
                 const h = String(headers[idx] || '').trim().toLowerCase();
-                return idx === 0 || h === 'tahun' || h === 'bulan' || h === 'triwulan' || h === 'semester'
-                    || h.includes('kode') || h.includes('wilayah') || h.includes('kategori') || h.includes('perangkat');
+                if (idx === 0 || h === 'tahun' || h === 'bulan' || h === 'triwulan' || h === 'semester'
+                    || h.includes('kode') || h.includes('nama') || h.includes('wilayah') || h.includes('kategori')
+                    || h.includes('perangkat') || h.includes('kabupaten') || h.includes('kecamatan')
+                    || h.includes('desa') || h.includes('kelurahan') || h.includes('provinsi')
+                    || h.includes('opd') || h.includes('instansi') || h.includes('jenis')) {
+                    return true;
+                }
+                let nonEmpty = 0, numeric = 0;
+                prevRows.forEach(r => {
+                    const s = String(r[idx] ?? '').trim();
+                    if (s !== '' && s !== '-') {
+                        nonEmpty++;
+                        let cleaned = s;
+                        if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(cleaned)) cleaned = cleaned.replace(/\./g, '').replace(',', '.');
+                        else if (/^\d+(,\d+)$/.test(cleaned)) cleaned = cleaned.replace(',', '.');
+                        if (!isNaN(Number(cleaned))) numeric++;
+                    }
+                });
+                return nonEmpty > 0 && (numeric / nonEmpty) < 0.5;
             };
 
             let newYearRows = [];
