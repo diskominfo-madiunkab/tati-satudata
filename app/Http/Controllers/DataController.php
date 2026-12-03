@@ -1649,46 +1649,40 @@ class DataController extends Controller
         // dd($get_visual_data);
         // dd($get_visual_data);
 
-        // Mengambil data tabel berdasarkan nama
-        $namaTabels = VisualTable::all();
-        // dd($namaTabels);
+        // Mengambil data tabel berdasarkan id_data
+        $namaTabels = VisualTable::where('id_data', $id)->get();
         $tables = []; // Initialize an empty array
         $headers = []; // Initialize an empty array
         $rows = []; // Initialize an empty array
 
         if ($namaTabels->isNotEmpty()) {
-            foreach ($namaTabels as $namaTabel) {
-                $table = VisualTable::where('id', $namaTabel->id)->where('id_data', $id)->first();
+            foreach ($namaTabels as $table) {
+                // Mengambil data header terurut berdasarkan urutan menyamping
+                $headers = VisualHeader::where('id_namatabel', $table->id)
+                    ->orderBy('urutan_menyamping')
+                    ->get();
 
-                if ($table) {
-                    // Mengambil data header terurut berdasarkan urutan menyamping
-                    $headers = VisualHeader::where('id_namatabel', $table->id)
-                        ->orderBy('urutan_menyamping')
-                        ->get();
+                // Mengambil data isi terurut berdasarkan urutan kebawah
+                $rows = VisualIsi::where('id_namatabel', $table->id)
+                    ->orderBy('urutan_kebawah')
+                    ->get()
+                    ->groupBy('urutan_kebawah');
 
-                    // Mengambil data isi terurut berdasarkan urutan kebawah
-                    $rows = VisualIsi::where('id_namatabel', $table->id)
-                        ->orderBy('urutan_kebawah')
-                        ->get()
-                        ->groupBy('urutan_kebawah');
+                // Mengambil data isi terurut berdasarkan id_header
+                $rows_grafik = VisualIsi::where('id_namatabel', $table->id)
+                    ->orderBy('id_header')
+                    ->get()
+                    ->groupBy('id_header');
 
-                    // Mengambil data isi terurut berdasarkan urutan kebawah
-                    $rows_grafik = VisualIsi::where('id_namatabel', $table->id)
-                        ->orderBy('id_header')
-                        ->get()
-                        ->groupBy('id_header');
-
-                    $tables[] = [
-                        'table' => $table,
-                        'headers' => $headers,
-                        'rows_grafik' => $rows_grafik,
-                        'rows' => $rows,
-                    ];
-                    break;
-                }
+                $tables[] = [
+                    'table' => $table,
+                    'headers' => $headers,
+                    'rows_grafik' => $rows_grafik,
+                    'rows' => $rows,
+                ];
             }
         }
-        $data = Data::with(['opd', 'status', 'berkas', 'indikator', 'variabel', 'standar', 'kegiatan'])
+        $data = Data::with(['opd', 'status', 'berkas', 'indikator', 'variabel', 'standar', 'kegiatan', 'verifikasi'])
             // ->when(auth()->user()->hasAnyRole('produsen'), fn ($q) => $q->where('opd_id', auth()->user()->opd_id))
             ->findOrFail($id);
         $existingBerkas = $data->berkas->map(function ($b) use ($data) {
@@ -1877,46 +1871,40 @@ class DataController extends Controller
         // dd($get_visual_data);
         // dd($get_visual_data);
 
-        // Mengambil data tabel berdasarkan nama
-        $namaTabels = VisualTable::all();
-        // dd($namaTabels);
+        // Mengambil data tabel berdasarkan id_data
+        $namaTabels = VisualTable::where('id_data', $id)->get();
         $tables = []; // Initialize an empty array
         $headers = []; // Initialize an empty array
         $rows = []; // Initialize an empty array
 
         if ($namaTabels->isNotEmpty()) {
-            foreach ($namaTabels as $namaTabel) {
-                $table = VisualTable::where('id', $namaTabel->id)->where('id_data', $id)->first();
+            foreach ($namaTabels as $table) {
+                // Mengambil data header terurut berdasarkan urutan menyamping
+                $headers = VisualHeader::where('id_namatabel', $table->id)
+                    ->orderBy('urutan_menyamping')
+                    ->get();
 
-                if ($table) {
-                    // Mengambil data header terurut berdasarkan urutan menyamping
-                    $headers = VisualHeader::where('id_namatabel', $table->id)
-                        ->orderBy('urutan_menyamping')
-                        ->get();
+                // Mengambil data isi terurut berdasarkan urutan kebawah
+                $rows = VisualIsi::where('id_namatabel', $table->id)
+                    ->orderBy('urutan_kebawah')
+                    ->get()
+                    ->groupBy('urutan_kebawah');
 
-                    // Mengambil data isi terurut berdasarkan urutan kebawah
-                    $rows = VisualIsi::where('id_namatabel', $table->id)
-                        ->orderBy('urutan_kebawah')
-                        ->get()
-                        ->groupBy('urutan_kebawah');
+                // Mengambil data isi terurut berdasarkan id_header
+                $rows_grafik = VisualIsi::where('id_namatabel', $table->id)
+                    ->orderBy('id_header')
+                    ->get()
+                    ->groupBy('id_header');
 
-                    // Mengambil data isi terurut berdasarkan urutan kebawah
-                    $rows_grafik = VisualIsi::where('id_namatabel', $table->id)
-                        ->orderBy('id_header')
-                        ->get()
-                        ->groupBy('id_header');
-
-                    $tables[] = [
-                        'table' => $table,
-                        'headers' => $headers,
-                        'rows_grafik' => $rows_grafik,
-                        'rows' => $rows,
-                    ];
-                    break;
-                }
+                $tables[] = [
+                    'table' => $table,
+                    'headers' => $headers,
+                    'rows_grafik' => $rows_grafik,
+                    'rows' => $rows,
+                ];
             }
         }
-        $data = Data::with(['opd', 'status', 'berkas', 'indikator', 'variabel', 'standar', 'kegiatan'])
+        $data = Data::with(['opd', 'status', 'berkas', 'indikator', 'variabel', 'standar', 'kegiatan', 'verifikasi'])
             // ->when(auth()->user()->hasAnyRole('produsen'), fn ($q) => $q->where('opd_id', auth()->user()->opd_id))
             ->findOrFail($id);
         $existingBerkas = $data->berkas->map(function ($b) use ($data) {

@@ -231,147 +231,366 @@
                                                     </div>
                                                 </div>
                                             @endif
-                                            <div class="card">
-                                                <div class="card-body">
-                                                    @if ($data->is_from_walidata)
-                                                        <div class="my-3">
-                                                            <label for="">Value Tahunan E-Walidata</label>
-                                                            <input type="text" class="form-control"
-                                                                value="{{ $data->value_sipd }}" disabled>
+                                            @php
+                                                $detailPreviewTables = [];
+                                                if (!empty($tables) && count($tables) > 0) {
+                                                    foreach ($tables as $tIdx => $tableData) {
+                                                        $tbl = $tableData['table'];
+                                                        $sortedHeaders = $tableData['headers']->sortBy('urutan_menyamping')->values();
+                                                        $hList = $sortedHeaders->pluck('header')->values()->all();
+                                                        $rList = [];
+                                                        foreach ($tableData['rows']->values() as $r) {
+                                                            $rowVals = [];
+                                                            foreach ($sortedHeaders as $h) {
+                                                                $cell = $r->firstWhere('id_header', $h->id);
+                                                                $rowVals[] = $cell ? (string) $cell->isi : '-';
+                                                            }
+                                                            $rList[] = $rowVals;
+                                                        }
+                                                        $detailPreviewTables[] = [
+                                                            'title' => $tbl->namatabel ?? ($data->nama_data . ' #' . ($tIdx + 1)),
+                                                            'headers' => $hList,
+                                                            'rows' => $rList,
+                                                        ];
+                                                    }
+                                                } elseif (!empty($data->data_grid_json)) {
+                                                    $decodedGrid = json_decode($data->data_grid_json, true);
+                                                    if (is_array($decodedGrid) && !empty($decodedGrid['headers']) && !empty($decodedGrid['rows'])) {
+                                                        $detailPreviewTables[] = [
+                                                            'title' => $decodedGrid['nama_tabel'] ?? $data->nama_data,
+                                                            'headers' => array_values($decodedGrid['headers']),
+                                                            'rows' => array_values($decodedGrid['rows']),
+                                                        ];
+                                                    }
+                                                }
+
+                                                $detailRowVerifications = [];
+                                                if ($data->relationLoaded('verifikasi')) {
+                                                    foreach ($data->verifikasi->where('category', 'berkas') as $vItem) {
+                                                        if (str_starts_with((string) $vItem->field, 'row_')) {
+                                                            $detailRowVerifications[$vItem->field] = [
+                                                                'accepted' => (int) $vItem->accepted,
+                                                                'comment' => (string) ($vItem->comment ?? ''),
+                                                            ];
+                                                        }
+                                                    }
+                                                }
+                                            @endphp
+
+                                            <style>
+                                                .detail-table-card {
+                                                    border: 1px solid #e2e8f0;
+                                                    border-radius: 0.75rem;
+                                                    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+                                                    overflow: hidden;
+                                                }
+                                                .detail-toolbar {
+                                                    background: #f8fafc;
+                                                    border: 1px solid #e2e8f0;
+                                                    border-radius: 0.5rem;
+                                                    padding: 0.75rem 0.9rem;
+                                                }
+                                                .detail-scroll-box {
+                                                    max-height: 540px;
+                                                    overflow: auto;
+                                                    border: 1px solid #e2e8f0;
+                                                    border-radius: 0.5rem;
+                                                }
+                                                .detail-data-table {
+                                                    border-collapse: separate;
+                                                    border-spacing: 0;
+                                                    margin-bottom: 0;
+                                                }
+                                                .detail-data-table thead th {
+                                                    position: sticky;
+                                                    top: 0;
+                                                    z-index: 2;
+                                                    background-color: #eff6ff;
+                                                    color: #1e293b;
+                                                    font-size: 0.76rem;
+                                                    font-weight: 700;
+                                                    padding: 0.65rem 0.75rem;
+                                                    border-bottom: 2px solid #bfdbfe;
+                                                    white-space: nowrap;
+                                                }
+                                                .detail-data-table tbody td {
+                                                    font-size: 0.83rem;
+                                                    padding: 0.55rem 0.75rem;
+                                                    border-bottom: 1px solid #eef2f6;
+                                                    color: #334155;
+                                                    vertical-align: middle;
+                                                }
+                                                .detail-data-table tbody tr:hover {
+                                                    background-color: #f8fafc;
+                                                }
+                                                .detail-data-table tbody tr.row-verified {
+                                                    background-color: #f0fdf4;
+                                                }
+                                                .detail-data-table tbody tr.row-revisi {
+                                                    background-color: #fef2f2;
+                                                }
+                                            </style>
+
+                                            <div class="card detail-table-card bg-white mb-3">
+                                                <div class="card-body p-4">
+                                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-3 border-bottom">
+                                                        <div>
+                                                            <h5 class="fw-bold text-dark mb-1" id="dtTableTitle">
+                                                                <i class="bi bi-table text-primary me-2"></i>{{ $detailPreviewTables[0]['title'] ?? $data->nama_data }}
+                                                            </h5>
+                                                            <div class="d-flex flex-wrap align-items-center gap-2 small text-muted">
+                                                                @if (!empty($data->tahun))
+                                                                    <span class="badge bg-light text-dark border">Tahun {{ $data->tahun }}</span>
+                                                                @endif
+                                                                @if ($data->is_from_walidata && !empty($data->value_sipd))
+                                                                    <span class="badge bg-info text-dark">Value E-Walidata: {{ $data->value_sipd }}</span>
+                                                                @endif
+                                                                <span class="badge bg-primary text-white" id="dtTotalRowsBadge">0 baris</span>
+                                                            </div>
+                                                        </div>
+                                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                                            @foreach ($get_berkas as $berkas1)
+                                                                <a href="{{ Storage::url($berkas1->path) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                                                    <i class="bi bi-file-earmark-spreadsheet me-1"></i> {{ $berkas1->name ?? 'Unduh Berkas' }}
+                                                                </a>
+                                                            @endforeach
+                                                        </div>
+                                                    </div>
+
+                                                    @if (count($detailPreviewTables) > 0)
+                                                        <div class="detail-toolbar mb-3">
+                                                            <div class="row g-2 align-items-center">
+                                                                @if (count($detailPreviewTables) > 1)
+                                                                    <div class="col-md-3">
+                                                                        <select id="dtTableSelect" class="form-select form-select-sm">
+                                                                            @foreach ($detailPreviewTables as $ptIdx => $pt)
+                                                                                <option value="{{ $ptIdx }}">{{ $pt['title'] }} ({{ count($pt['rows']) }} baris)</option>
+                                                                            @endforeach
+                                                                        </select>
+                                                                    </div>
+                                                                @endif
+                                                                <div class="col-md-4">
+                                                                    <div class="input-group input-group-sm">
+                                                                        <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                                                                        <input type="text" id="dtSearchInput" class="form-control" placeholder="Cari wilayah, tahun, kategori, atau nilai...">
+                                                                    </div>
+                                                                </div>
+                                                                <div class="col-auto d-none" id="dtYearFilterWrap">
+                                                                    <select id="dtYearFilter" class="form-select form-select-sm" style="width: auto;">
+                                                                        <option value="">Semua Tahun</option>
+                                                                    </select>
+                                                                </div>
+                                                                <div class="col-auto ms-auto d-flex align-items-center gap-2">
+                                                                    <label for="dtPerPage" class="small text-muted mb-0">Tampil:</label>
+                                                                    <select id="dtPerPage" class="form-select form-select-sm" style="width: auto;">
+                                                                        <option value="10">10</option>
+                                                                        <option value="25" selected>25</option>
+                                                                        <option value="50">50</option>
+                                                                        <option value="100">100</option>
+                                                                        <option value="999999">Semua</option>
+                                                                    </select>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="detail-scroll-box mb-3">
+                                                            <table class="table table-hover detail-data-table" id="dtPreviewTable">
+                                                                <thead id="dtThead"></thead>
+                                                                <tbody id="dtTbody"></tbody>
+                                                            </table>
+                                                        </div>
+
+                                                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                                            <div class="small text-muted" id="dtInfoText">Menampilkan data...</div>
+                                                            <nav aria-label="Navigasi halaman tabel detail">
+                                                                <ul class="pagination pagination-sm mb-0" id="dtPagination"></ul>
+                                                            </nav>
+                                                        </div>
+                                                    @else
+                                                        <div class="text-center py-4 text-muted small">
+                                                            <i class="bi bi-inbox fs-3 d-block mb-1"></i>
+                                                            Belum ada data tabel yang tersedia untuk dataset ini.
                                                         </div>
                                                     @endif
-                                                    <h5 class="card-title"> List Berkas </h5>
-                                                    @if (auth()->user()->hasAnyRole('produsen'))
-                                                        {{-- <a href="javascript:void(0)" class="btn btn-success mb-2"
-                                                    id="btn-create-post">Tambah</a>
-                                                --}}
-                                                    @endif
-                                                    <div class="table-responsive">
-                                                        <table class="table table-stripped">
-                                                            <thead>
-                                                                <tr>
-                                                                    <th>#</th>
-                                                                    {{-- <th>Tahun</th>
-                                                                <th>Nilai</th> --}}
-                                                                    <th>Berkas</th>
-                                                                    @if (auth()->user()->hasAnyRole('produsen'))
-                                                                        {{-- <th>Aksi</th> --}}
-                                                                    @endif
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                @foreach ($get_berkas as $keys => $berkas1)
-                                                                    <tr>
-                                                                        <td>{{ $keys + 1 }}</td>
-                                                                        {{-- <td>
-                                                                    @php
-                                                                    dd(Storage::url($berkas1->path));
-                                                                    @endphp
-                                                                </td> --}}
-                                                                        <td><a href="{{ Storage::url($berkas1->path) }}"
-                                                                                target="_new">{{ $berkas1->name ?? '-' }}
-                                                                                <i class="bi bi-link"></i>
-                                                                            </a></td>
-                                                                        @if (auth()->user()->hasAnyRole('produsen') && $data->status_id !== '8')
-                                                                            {{-- <td><a href="javascript:void(0)"
-                                                                        class="btn btn-outline-danger btn-sm"
-                                                                        onclick='$("#modal-hapus").modal("show");
-                                                                                    $("#id_berkas").val("{{ $berkas1->id }}");
-                                                                                    $("#id_visualdata").val("{{ $berkas1->visual_id }}");
-                                                                                    $("#tahunhapus").val("{{ $data->tahun }}");'>
-                                                                        <i class="bi bi-trash"></i> Hapus</a></td> --}}
-                                                                        @endif
-                                                                    </tr>
-                                                                @endforeach
-                                                            </tbody>
-                                                        </table>
+
+                                                    <div class="pt-2 border-top">
+                                                        <a href="{{ url()->previous() }}" class="btn btn-sm btn-outline-secondary px-3">
+                                                            <i class="bi bi-arrow-left me-1"></i> Kembali
+                                                        </a>
                                                     </div>
-
-                                                    <div class="table-responsive">
-                                                        @if ($tables)
-                                                            <div class="table-responsive">
-                                                                @foreach ($tables as $tableData)
-                                                                    @php
-                                                                        $table = $tableData['table'];
-                                                                        $headers = $tableData['headers'];
-                                                                        $rows = $tableData['rows'];
-                                                                    @endphp
-
-                                                                    <h2>{{ $table->namatabel }}</h2>
-
-                                                                    @if ($headers->isNotEmpty() && $rows->isNotEmpty())
-                                                                        <table class="table table-striped">
-                                                                            <thead>
-                                                                                <tr>
-                                                                                    @foreach ($headers->sortBy('urutan_menyamping') as $header)
-                                                                                        <th>{{ $header->header }}</th>
-                                                                                    @endforeach
-                                                                                    @if (auth()->user()->hasAnyRole('produsen'))
-                                                                                        {{-- <th>Actions</th> --}}
-                                                                                    @endif
-                                                                                </tr>
-                                                                            </thead>
-                                                                            <tbody>
-                                                                                @foreach ($rows->values() as $rowIndex => $row)
-                                                                                    <tr>
-                                                                                        @foreach ($headers->sortBy('urutan_menyamping')->values() as $header)
-                                                                                            @php
-                                                                                                // dd($rowIndex);
-                                                                                                $cell = $row->firstWhere(
-                                                                                                    'id_header',
-                                                                                                    $header->id,
-                                                                                                );
-                                                                                                $cellValue = $cell
-                                                                                                    ? $cell->isi
-                                                                                                    : '';
-                                                                                                $originalCellValue = $cell
-                                                                                                    ? $cell->isi
-                                                                                                    : '0';
-                                                                                            @endphp
-                                                                                            <td>
-                                                                                                <div data-table="{{ $table->id }}"
-                                                                                                    data-row="{{ $rowIndex }}"
-                                                                                                    data-header="{{ $header->id }}"
-                                                                                                    data-cell="{{ $cell ? $cell->id : '' }}"
-                                                                                                    class="editable-cell">
-                                                                                                    {{ $originalCellValue }}
-                                                                                                </div>
-                                                                                            </td>
-                                                                                        @endforeach
-                                                                                        @if (auth()->user()->hasAnyRole('produsen'))
-                                                                                            {{-- <td>
-                                                                        <button type="button"
-                                                                            class="btn btn-primary btn-update"
-                                                                            data-table="{{ $table->id }}"
-                                                                            data-row="{{ $rowIndex }}">Update</button>
-                                                                        <button type="button"
-                                                                            class="btn btn-danger btn-delete"
-                                                                            data-table="{{ $table->id }}"
-                                                                            data-row="{{ $rowIndex }}">Delete</button>
-                                                                    </td> --}}
-                                                                                        @endif
-                                                                                    </tr>
-                                                                                @endforeach
-                                                                            </tbody>
-                                                                        </table>
-                                                                    @else
-                                                                        <p>No data available.</p>
-                                                                    @endif
-
-                                                                    <hr>
-                                                                @endforeach
-                                                            </div>
-                                                        @endif
-                                                    </div>
-
-                                                    {{-- <a href="{{url()->previous('d_' . auth()->user()->role->name)}}"
-                                                    --}} <a {{-- href="{{ auth()->user()->hasAnyRole('produsen') ? '/data_produsen/pengumpulan' : '/data_walidata/pengumpulan' }}" --}}
-                                                        href="{{ url()->previous() }}"
-                                                        class="btn btn-outline-secondary"><i class="bi bi-arrow-left"></i>
-                                                        Kembali</a>
-
                                                 </div>
                                             </div>
+
+                                            <script>
+                                                document.addEventListener('DOMContentLoaded', function() {
+                                                    const dtTables = @json($detailPreviewTables);
+                                                    const dtRowVerif = @json($detailRowVerifications);
+                                                    const dtHasVerif = Object.keys(dtRowVerif || {}).length > 0;
+                                                    const dtTargetYear = {{ intval($data->tahun ?? date('Y')) }};
+                                                    if (!dtTables || !dtTables.length) return;
+
+                                                    let dtActiveIdx = 0;
+                                                    let dtPage = 1;
+                                                    let dtTahunCol = -1;
+                                                    let dtIndexed = [];
+
+                                                    function dtEsc(s) {
+                                                        return String(s == null ? '' : s)
+                                                            .replace(/&/g, '&amp;')
+                                                            .replace(/</g, '&lt;')
+                                                            .replace(/>/g, '&gt;')
+                                                            .replace(/"/g, '&quot;');
+                                                    }
+
+                                                    function dtPrepareTable(tbl) {
+                                                        dtTahunCol = -1;
+                                                        tbl.headers.forEach((h, i) => {
+                                                            if (String(h || '').trim().toLowerCase() === 'tahun') dtTahunCol = i;
+                                                        });
+
+                                                        const yearsSet = new Set();
+                                                        dtIndexed = tbl.rows.map((cells, idx) => {
+                                                            const norm = tbl.headers.map((_, ci) => (Array.isArray(cells) && ci < cells.length && cells[ci] !== null && cells[ci] !== undefined) ? String(cells[ci]) : '-');
+                                                            let yr = '';
+                                                            if (dtTahunCol >= 0) {
+                                                                yr = String(norm[dtTahunCol] || '').trim();
+                                                                if (/^\d{4}$/.test(yr)) yearsSet.add(yr);
+                                                            }
+                                                            return { idx, rowKey: 'row_' + idx, year: yr, cells: norm };
+                                                        });
+
+                                                        const yearWrap = document.getElementById('dtYearFilterWrap');
+                                                        const yearSel = document.getElementById('dtYearFilter');
+                                                        if (yearsSet.size > 1 && yearSel) {
+                                                            const sortedYears = Array.from(yearsSet).sort((a, b) => Number(b) - Number(a));
+                                                            yearSel.innerHTML = '<option value="">Semua Tahun (' + sortedYears.length + ')</option>' +
+                                                                sortedYears.map(y => '<option value="' + dtEsc(y) + '">Tahun ' + dtEsc(y) + '</option>').join('');
+                                                            yearWrap.classList.remove('d-none');
+                                                        } else if (yearWrap) {
+                                                            yearWrap.classList.add('d-none');
+                                                        }
+
+                                                        const titleEl = document.getElementById('dtTableTitle');
+                                                        if (titleEl) titleEl.innerHTML = '<i class="bi bi-table text-primary me-2"></i>' + dtEsc(tbl.title);
+                                                        const badgeEl = document.getElementById('dtTotalRowsBadge');
+                                                        if (badgeEl) badgeEl.textContent = dtIndexed.length.toLocaleString('id-ID') + ' baris';
+                                                    }
+
+                                                    function dtRender(resetPage = true) {
+                                                        if (resetPage) dtPage = 1;
+                                                        const tbl = dtTables[dtActiveIdx];
+                                                        const q = (document.getElementById('dtSearchInput')?.value || '').trim().toLowerCase();
+                                                        const yrFilter = document.getElementById('dtYearFilter')?.value || '';
+                                                        const perPage = parseInt(document.getElementById('dtPerPage')?.value || '25', 10) || 25;
+
+                                                        const filtered = dtIndexed.filter(item => {
+                                                            if (yrFilter && item.year !== yrFilter) return false;
+                                                            if (q && !item.cells.some(c => c.toLowerCase().includes(q))) return false;
+                                                            return true;
+                                                        });
+
+                                                        // Render header
+                                                        let th = '<tr><th class="text-center" style="width: 48px;">No</th>';
+                                                        tbl.headers.forEach(h => { th += '<th>' + dtEsc(h) + '</th>'; });
+                                                        if (dtHasVerif) {
+                                                            th += '<th class="text-center" style="min-width: 140px;">Status Verifikasi</th>';
+                                                        }
+                                                        th += '</tr>';
+                                                        document.getElementById('dtThead').innerHTML = th;
+
+                                                        // Paginate
+                                                        const total = filtered.length;
+                                                        const totalPages = Math.max(1, Math.ceil(total / perPage));
+                                                        if (dtPage > totalPages) dtPage = totalPages;
+                                                        const start = (dtPage - 1) * perPage;
+                                                        const slice = filtered.slice(start, start + perPage);
+                                                        const colSpan = tbl.headers.length + (dtHasVerif ? 2 : 1);
+
+                                                        if (!slice.length) {
+                                                            document.getElementById('dtTbody').innerHTML =
+                                                                '<tr><td colspan="' + colSpan + '" class="text-center py-4 text-muted">Tidak ada baris yang cocok dengan pencarian.</td></tr>';
+                                                        } else {
+                                                            let tb = '';
+                                                            slice.forEach((item, i) => {
+                                                                const v = dtHasVerif ? (dtRowVerif[item.rowKey] || null) : null;
+                                                                const isHist = /^\d{4}$/.test(item.year) && Number(item.year) < dtTargetYear;
+                                                                const trCls = v ? (v.accepted === 1 ? 'row-verified' : 'row-revisi') : '';
+                                                                tb += '<tr class="' + trCls + '"><td class="text-center text-muted">' + (start + i + 1) + '</td>';
+                                                                item.cells.forEach((c, ci) => {
+                                                                    const hLow = String(tbl.headers[ci] || '').toLowerCase();
+                                                                    const mono = hLow.includes('kode') || hLow === 'tahun';
+                                                                    tb += '<td class="' + (mono ? 'font-monospace' : '') + '">' + dtEsc(c !== '' ? c : '-') + '</td>';
+                                                                });
+                                                                if (dtHasVerif) {
+                                                                    let stHtml = '';
+                                                                    if (v && v.accepted === 1) {
+                                                                        stHtml = '<span class="badge bg-success text-white"><i class="bi bi-check-circle me-1"></i>Terverifikasi</span>';
+                                                                    } else if (v && v.accepted === 0) {
+                                                                        stHtml = '<span class="badge bg-danger text-white"><i class="bi bi-x-circle me-1"></i>Revisi</span>';
+                                                                        if (v.comment) stHtml += '<div class="small text-danger mt-1" style="font-size: 0.72rem; white-space: normal;">' + dtEsc(v.comment) + '</div>';
+                                                                    } else if (isHist) {
+                                                                        stHtml = '<span class="badge bg-secondary text-white">Historis</span>';
+                                                                    } else {
+                                                                        stHtml = '<span class="badge bg-warning text-dark">Belum Dicek</span>';
+                                                                    }
+                                                                    tb += '<td class="text-center">' + stHtml + '</td>';
+                                                                }
+                                                                tb += '</tr>';
+                                                            });
+                                                            document.getElementById('dtTbody').innerHTML = tb;
+                                                        }
+
+                                                        const end = Math.min(start + slice.length, total);
+                                                        document.getElementById('dtInfoText').innerHTML = total === 0
+                                                            ? 'Menampilkan 0 data'
+                                                            : 'Menampilkan <strong>' + (start + 1).toLocaleString('id-ID') + '–' + end.toLocaleString('id-ID') + '</strong> dari <strong>' + total.toLocaleString('id-ID') + '</strong> baris';
+
+                                                        const pagEl = document.getElementById('dtPagination');
+                                                        if (totalPages <= 1) {
+                                                            pagEl.innerHTML = '';
+                                                        } else {
+                                                            let pHtml = '<li class="page-item ' + (dtPage === 1 ? 'disabled' : '') + '"><a class="page-link" href="#" data-p="' + (dtPage - 1) + '">&laquo;</a></li>';
+                                                            const ws = Math.max(1, dtPage - 2);
+                                                            const we = Math.min(totalPages, dtPage + 2);
+                                                            if (ws > 1) {
+                                                                pHtml += '<li class="page-item"><a class="page-link" href="#" data-p="1">1</a></li>';
+                                                                if (ws > 2) pHtml += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                                                            }
+                                                            for (let p = ws; p <= we; p++) {
+                                                                pHtml += '<li class="page-item ' + (p === dtPage ? 'active' : '') + '"><a class="page-link" href="#" data-p="' + p + '">' + p + '</a></li>';
+                                                            }
+                                                            if (we < totalPages) {
+                                                                if (we < totalPages - 1) pHtml += '<li class="page-item disabled"><span class="page-link">...</span></li>';
+                                                                pHtml += '<li class="page-item"><a class="page-link" href="#" data-p="' + totalPages + '">' + totalPages + '</a></li>';
+                                                            }
+                                                            pHtml += '<li class="page-item ' + (dtPage === totalPages ? 'disabled' : '') + '"><a class="page-link" href="#" data-p="' + (dtPage + 1) + '">&raquo;</a></li>';
+                                                            pagEl.innerHTML = pHtml;
+                                                        }
+                                                    }
+
+                                                    document.getElementById('dtSearchInput')?.addEventListener('input', () => dtRender(true));
+                                                    document.getElementById('dtYearFilter')?.addEventListener('change', () => dtRender(true));
+                                                    document.getElementById('dtPerPage')?.addEventListener('change', () => dtRender(true));
+                                                    document.getElementById('dtTableSelect')?.addEventListener('change', function() {
+                                                        dtActiveIdx = parseInt(this.value, 10) || 0;
+                                                        dtPrepareTable(dtTables[dtActiveIdx]);
+                                                        dtRender(true);
+                                                    });
+                                                    document.getElementById('dtPagination')?.addEventListener('click', function(e) {
+                                                        const a = e.target.closest('a[data-p]');
+                                                        if (!a) return;
+                                                        e.preventDefault();
+                                                        const target = parseInt(a.getAttribute('data-p'), 10);
+                                                        if (!isNaN(target) && target >= 1) {
+                                                            dtPage = target;
+                                                            dtRender(false);
+                                                        }
+                                                    });
+
+                                                    dtPrepareTable(dtTables[0]);
+                                                    dtRender(true);
+                                                });
+                                            </script>
                                         </div>
                                     </div>
                                     @if ($tables)
