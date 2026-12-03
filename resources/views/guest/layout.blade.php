@@ -595,7 +595,7 @@
                         </a>
                     </li>
                     <li class="sdi-nav-item">
-                        <a class="sdi-nav-link" href="https://geoportal.madiunkab.go.id" target="_blank" rel="noopener noreferrer">
+                        <a class="sdi-nav-link" href="https://madiunkab.ina-sdi.or.id" target="_blank" rel="noopener noreferrer">
                             Geoportal
                         </a>
                     </li>
@@ -669,7 +669,7 @@
             <a class="sdi-drawer-link {{ request()->is('regulasi*') ? 'active' : '' }}" href="{{ route('guest.regulasi') }}">
                 <i class="fas fa-gavel"></i> <span>Regulasi</span>
             </a>
-            <a class="sdi-drawer-link" href="https://geoportal.madiunkab.go.id" target="_blank" rel="noopener noreferrer">
+            <a class="sdi-drawer-link" href="https://madiunkab.ina-sdi.or.id" target="_blank" rel="noopener noreferrer">
                 <i class="fas fa-map-marked-alt"></i> <span>Geoportal</span>
             </a>
             <a class="sdi-drawer-link {{ request()->is('tentang*') ? 'active' : '' }}" href="/tentang">
@@ -738,7 +738,7 @@
                             <li><i class="fas fa-angle-right"></i><a href="{{ route('guest.infografis') }}">Infografis</a></li>
                             <li><i class="fas fa-angle-right"></i><a href="{{ route('guest.visualisasi') }}">Visualisasi</a></li>
                             <li><i class="fas fa-angle-right"></i><a href="{{ route('guest.regulasi') }}">Regulasi</a></li>
-                            <li><i class="fas fa-angle-right"></i><a href="https://geoportal.madiunkab.go.id" target="_blank" rel="noopener noreferrer">Geoportal</a></li>
+                            <li><i class="fas fa-angle-right"></i><a href="https://madiunkab.ina-sdi.or.id" target="_blank" rel="noopener noreferrer">Geoportal</a></li>
                         </ul>
                     </div>
                 </div>

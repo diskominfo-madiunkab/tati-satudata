@@ -18,6 +18,7 @@
 
 <section class="detail-visualisasi-area pt-40 pb-70 bg-light">
     <div class="container">
+        <br>
         <div class="card shadow-sm border-0 rounded-3 p-4 bg-white mb-4">
             <!-- Metadata Info -->
             <div class="d-flex flex-wrap align-items-center justify-content-between pb-3 mb-4 border-bottom text-muted small">
@@ -25,9 +26,6 @@
                     <i class="fas fa-calendar-alt text-primary me-1"></i> Dipublikasikan: <strong>{{ $visualisasi->created_at ? $visualisasi->created_at->translatedFormat('d F Y') : '-' }}</strong>
                 </div>
                 <div class="d-flex gap-2">
-                    <a href="{{ $visualisasi->tableau_url }}" target="_blank" class="btn btn-sm btn-outline-info rounded-pill px-3">
-                        <i class="fas fa-external-link-alt me-1"></i> Buka Fullscreen
-                    </a>
                     <a href="{{ route('guest.visualisasi') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
                         <i class="fas fa-arrow-left me-1"></i> Kembali ke Galeri Visualisasi
                     </a>

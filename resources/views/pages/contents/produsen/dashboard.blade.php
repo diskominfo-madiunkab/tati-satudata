@@ -23,22 +23,27 @@
 
 <section class="section dashboard mt-3">
     <!-- Filter Card -->
-    <div class="card mb-3">
-        <div class="card-body pt-3">
-            <form method="GET" action="{{ route('d_produsen') }}" class="row g-2 align-items-center">
-                <div class="col-md-4">
-                    <label class="form-label small text-muted mb-1">Tahun Data</label>
-                    <select id="tahun" name="tahun" class="form-select select2 filter" onchange="this.form.submit()">
+    <div class="card border-0 shadow-sm mb-3">
+        <div class="card-body py-3 px-4">
+            <form method="GET" action="{{ route('d_produsen') }}" class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <label for="tahun" class="form-label fw-semibold small text-dark mb-0 d-flex align-items-center gap-1">
+                        <i class="bi bi-funnel text-primary"></i> Filter Tahun Data:
+                    </label>
+                    <select id="tahun" name="tahun" class="form-select form-select-sm" style="width: 170px;" onchange="this.form.submit()">
                         <option value="">Semua Tahun</option>
                         @foreach($tahun as $th)
                             <option value="{{ $th->tahun }}" {{ $selectedTahun == $th->tahun ? 'selected' : '' }}>{{ $th->tahun }}</option>
                         @endforeach
                     </select>
-                </div>
-                <div class="col-md-2 d-flex align-items-end mt-md-4">
                     @if(!empty($selectedTahun))
-                        <a href="{{ route('d_produsen') }}" class="btn btn-outline-secondary w-100"><i class="bi bi-arrow-counterclockwise me-1"></i> Reset</a>
+                        <a href="{{ route('d_produsen') }}" class="btn btn-sm btn-outline-secondary">
+                            <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
+                        </a>
                     @endif
+                </div>
+                <div class="small text-muted">
+                    Menampilkan data: <strong class="text-dark">{{ !empty($selectedTahun) ? 'Tahun ' . $selectedTahun : 'Semua Tahun' }}</strong>
                 </div>
             </form>
         </div>

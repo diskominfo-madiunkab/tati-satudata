@@ -61,12 +61,41 @@
 
         <!-- Tab 1: Kecamatan -->
         @if($tab == 'wilayah')
-        <div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 d-flex align-items-start gap-3">
-            <div class="bg-success text-white rounded-3 p-2 px-3 mt-1"><i class="fas fa-balance-scale"></i></div>
-            <div>
-                <div class="text-uppercase fw-bold small text-success mb-1">Dasar Hukum Acuan</div>
-                <div class="small text-dark">
-                    Permendagri Nomor 58 Tahun 2021 &bull; Keputusan Menteri Dalam Negeri Nomor 100.1.1-6117 Tahun 2022 &bull; Keputusan Menteri Dalam Negeri Nomor 050-145 Tahun 2022 tentang Pemberian dan Pemutakhiran Kode, Data Wilayah Administrasi Pemerintahan dan Pulau (Rujukan Resmi Bappenas / <code>data.go.id/reference</code>).
+        <div class="card border-0 border-start border-4 border-success shadow-sm rounded-3 mb-4 bg-white">
+            <div class="card-body py-3 px-4">
+                <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-3 bg-success-subtle text-success flex-shrink-0" style="width: 46px; height: 46px;">
+                            <i class="fas fa-balance-scale fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-uppercase fw-bold text-success mb-2" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                                Dasar Hukum Acuan
+                            </div>
+                            <ul class="list-unstyled mb-0 d-flex flex-column gap-1 text-dark" style="font-size: 0.9rem;">
+                                <li class="d-flex align-items-center gap-2">
+                                    <i class="fas fa-check-circle text-success flex-shrink-0" style="font-size: 0.78rem;"></i>
+                                    <span class="fw-medium">Peraturan Menteri Dalam Negeri Nomor 58 Tahun 2021</span>
+                                </li>
+                                <li class="d-flex align-items-center gap-2">
+                                    <i class="fas fa-check-circle text-success flex-shrink-0" style="font-size: 0.78rem;"></i>
+                                    <span class="fw-medium">Keputusan Menteri Dalam Negeri Nomor 100.1.1-6117 Tahun 2022</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="pt-2 pt-lg-0 ps-lg-3 flex-shrink-0">
+                        <a href="https://data.go.id/reference" target="_blank" rel="noopener noreferrer"
+                           class="d-inline-flex align-items-center gap-2 text-decoration-none px-3 py-2 rounded-3 bg-success-subtle border border-success-subtle text-success-emphasis">
+                            <i class="fas fa-globe text-success"></i>
+                            <div class="lh-sm">
+                                <div class="text-muted" style="font-size: 0.7rem;">Sumber</div>
+                                <div class="fw-semibold text-success" style="font-size: 0.85rem;">
+                                    data.go.id/reference <i class="fas fa-external-link-alt ms-1" style="font-size: 0.7rem;"></i>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -110,12 +139,41 @@
 
         <!-- Tab 2: Desa / Kelurahan -->
         @if($tab == 'desa')
-        <div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 d-flex align-items-start gap-3">
-            <div class="bg-success text-white rounded-3 p-2 px-3 mt-1"><i class="fas fa-balance-scale"></i></div>
-            <div>
-                <div class="text-uppercase fw-bold small text-success mb-1">Dasar Hukum Acuan</div>
-                <div class="small text-dark">
-                    Keputusan Menteri Dalam Negeri Nomor 100.1.1-6117 Tahun 2022 &bull; Keputusan Menteri Dalam Negeri Nomor 050-145 Tahun 2022. Digit ke-7 pada kode wilayah menentukan tipe wilayah: <strong>1 = Kelurahan</strong>, <strong>2 = Desa</strong>.
+        <div class="card border-0 border-start border-4 border-success shadow-sm rounded-3 mb-4 bg-white">
+            <div class="card-body py-3 px-4">
+                <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-3 bg-success-subtle text-success flex-shrink-0" style="width: 46px; height: 46px;">
+                            <i class="fas fa-balance-scale fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-uppercase fw-bold text-success mb-2" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                                Dasar Hukum Acuan
+                            </div>
+                            <ul class="list-unstyled mb-0 d-flex flex-column gap-1 text-dark" style="font-size: 0.9rem;">
+                                <li class="d-flex align-items-center gap-2">
+                                    <i class="fas fa-check-circle text-success flex-shrink-0" style="font-size: 0.78rem;"></i>
+                                    <span class="fw-medium">Peraturan Menteri Dalam Negeri Nomor 58 Tahun 2021</span>
+                                </li>
+                                <li class="d-flex align-items-center gap-2">
+                                    <i class="fas fa-check-circle text-success flex-shrink-0" style="font-size: 0.78rem;"></i>
+                                    <span class="fw-medium">Keputusan Menteri Dalam Negeri Nomor 100.1.1-6117 Tahun 2022</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="pt-2 pt-lg-0 ps-lg-3 flex-shrink-0">
+                        <a href="https://data.go.id/reference" target="_blank" rel="noopener noreferrer"
+                           class="d-inline-flex align-items-center gap-2 text-decoration-none px-3 py-2 rounded-3 bg-success-subtle border border-success-subtle text-success-emphasis">
+                            <i class="fas fa-globe text-success"></i>
+                            <div class="lh-sm">
+                                <div class="text-muted" style="font-size: 0.7rem;">Sumber</div>
+                                <div class="fw-semibold text-success" style="font-size: 0.85rem;">
+                                    data.go.id/reference <i class="fas fa-external-link-alt ms-1" style="font-size: 0.7rem;"></i>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -324,22 +382,157 @@
 
         <!-- Tab 5: Standar Data Statistik Nasional (SDSN BPS) -->
         @if($tab == 'sdsn')
-        <div class="alert alert-success border-0 shadow-sm rounded-3 mb-4 d-flex align-items-start gap-3">
-            <div class="bg-success text-white rounded-3 p-2 px-3 mt-1"><i class="fas fa-balance-scale"></i></div>
-            <div>
-                <div class="text-uppercase fw-bold small text-success mb-1">Dasar Hukum Acuan</div>
-                <div class="small text-dark">
-                    Peraturan Badan Pusat Statistik Nomor 4 Tahun 2020 tentang Petunjuk Teknis Standar Data Statistik (Sumber API: <code>dna.web.bps.go.id/api/documentation</code>).
+        <div class="card border-0 border-start border-4 border-success shadow-sm rounded-3 mb-4 bg-white">
+            <div class="card-body py-3 px-4">
+                <div class="d-flex flex-column flex-lg-row align-items-lg-center justify-content-between gap-3">
+                    <div class="d-flex align-items-start gap-3">
+                        <div class="d-flex align-items-center justify-content-center rounded-3 bg-success-subtle text-success flex-shrink-0" style="width: 46px; height: 46px;">
+                            <i class="fas fa-database fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="text-uppercase fw-bold text-success mb-2" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                                Sumber Data
+                            </div>
+                            <ul class="list-unstyled mb-0 d-flex flex-column gap-1 text-dark" style="font-size: 0.9rem;">
+                                <li class="d-flex align-items-center gap-2">
+                                    <i class="fas fa-check-circle text-success flex-shrink-0" style="font-size: 0.78rem;"></i>
+                                    <span class="fw-medium">Badan Pusat Statistik (BPS) — Data Nucleus for Analytics (DNA BPS)</span>
+                                </li>
+                                <li class="d-flex align-items-center gap-2">
+                                    <i class="fas fa-check-circle text-success flex-shrink-0" style="font-size: 0.78rem;"></i>
+                                    <span class="fw-medium">Keputusan Kepala BPS Nomor 846 Tahun 2024 tentang Standar Data Statistik Nasional (SDSN)</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="pt-2 pt-lg-0 ps-lg-3 flex-shrink-0">
+                        <a href="https://dna.web.bps.go.id" target="_blank" rel="noopener noreferrer"
+                           class="d-inline-flex align-items-center gap-2 text-decoration-none px-3 py-2 rounded-3 bg-success-subtle border border-success-subtle text-success-emphasis">
+                            <i class="fas fa-globe text-success"></i>
+                            <div class="lh-sm">
+                                <div class="text-muted" style="font-size: 0.7rem;">Sumber API</div>
+                                <div class="fw-semibold text-success" style="font-size: 0.85rem;">
+                                    dna.web.bps.go.id <i class="fas fa-external-link-alt ms-1" style="font-size: 0.7rem;"></i>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
+        @php
+            $parseSdsnCodedList = function (?string $raw): array {
+                $raw = trim((string) $raw);
+                if ($raw === '' || $raw === '-') {
+                    return [];
+                }
+                $parts = preg_split('/\r\n|\r|\n|;/', $raw);
+                $items = [];
+                foreach ($parts as $part) {
+                    $part = trim($part, " \t\n\r\0\x0B;");
+                    if ($part === '') {
+                        continue;
+                    }
+                    if (preg_match('/^\[([^\]]+)\]\s*(.+)$/', $part, $m)) {
+                        $items[] = [
+                            'code' => trim($m[1]),
+                            'label' => trim($m[2]),
+                        ];
+                    } else {
+                        $items[] = [
+                            'code' => null,
+                            'label' => $part,
+                        ];
+                    }
+                }
+                return $items;
+            };
+        @endphp
+        <style>
+            .sdsn-table thead th {
+                font-size: 0.76rem;
+                text-transform: uppercase;
+                letter-spacing: 0.04em;
+                font-weight: 600;
+                padding: 0.85rem 0.75rem;
+                white-space: nowrap;
+                border-bottom: 0;
+            }
+            .sdsn-table tbody td {
+                padding: 0.9rem 0.75rem;
+                border-color: #eef2f6;
+                line-height: 1.5;
+            }
+            .sdsn-table tbody tr:hover {
+                background-color: #f8fafc;
+            }
+            .sdsn-code-pill {
+                display: inline-block;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                font-size: 0.78rem;
+                font-weight: 600;
+                letter-spacing: 0.02em;
+                padding: 0.3rem 0.6rem;
+                border-radius: 0.45rem;
+                background-color: #eff6ff;
+                color: #1d4ed8;
+                border: 1px solid #bfdbfe;
+                white-space: nowrap;
+            }
+            .sdsn-chip-list {
+                display: flex;
+                flex-direction: column;
+                gap: 0.35rem;
+            }
+            .sdsn-chip-item {
+                display: flex;
+                align-items: flex-start;
+                gap: 0.4rem;
+                font-size: 0.82rem;
+                line-height: 1.4;
+                color: #334155;
+            }
+            .sdsn-subcode {
+                display: inline-block;
+                flex-shrink: 0;
+                font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                font-size: 0.7rem;
+                font-weight: 600;
+                padding: 0.12rem 0.4rem;
+                border-radius: 0.3rem;
+                background-color: #f1f5f9;
+                color: #475569;
+                border: 1px solid #e2e8f0;
+                margin-top: 1px;
+            }
+            .sdsn-subcode-konsep {
+                background-color: #ecfdf5;
+                color: #047857;
+                border-color: #a7f3d0;
+            }
+            .sdsn-mobile-card {
+                padding: 1rem 1.15rem;
+                border-bottom: 1px solid #eef2f6;
+            }
+            .sdsn-mobile-card:last-child {
+                border-bottom: 0;
+            }
+            .sdsn-mobile-label {
+                font-size: 0.7rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.05em;
+                color: #64748b;
+                margin-bottom: 0.25rem;
+            }
+        </style>
         <div class="card shadow-sm border-0 rounded-3 overflow-hidden mb-4">
-            <div class="card-header bg-white py-3 border-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="card-header bg-white py-3 px-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
                     <h5 class="fw-bold mb-0 text-dark">
                         <i class="fas fa-database text-primary me-2"></i>Standar Data Statistik Nasional (SDSN BPS)
                     </h5>
-                    <small class="text-muted">Tarikan langsung dari API DNA BPS Republik Indonesia (ms-sds.web.bps.go.id)</small>
+                    <small class="text-muted">Tarikan langsung dari API DNA BPS Republik Indonesia (dna.web.bps.go.id)</small>
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
@@ -348,17 +541,20 @@
                     <span class="badge bg-secondary">Total: {{ number_format($sdsnTotal, 0, ',', '.') }} Standar Data</span>
                 </div>
             </div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
+
+            <!-- Desktop Table View -->
+            <div class="table-responsive d-none d-lg-block">
+                <table class="table table-hover align-top mb-0 sdsn-table">
                     <thead class="table-dark">
                         <tr>
-                            <th style="width: 50px;" class="text-center">No</th>
-                            <th class="text-center" style="width: 140px;">Kode SDS</th>
-                            <th style="min-width: 220px;">Nama Data</th>
-                            <th style="min-width: 180px;">Konsep</th>
-                            <th style="min-width: 280px;">Definisi</th>
-                            <th class="text-center" style="width: 130px;">Ukuran</th>
-                            <th class="text-center" style="width: 120px;">Satuan</th>
+                            <th style="width: 48px;" class="text-center">No</th>
+                            <th style="width: 115px;" class="text-center">Kode SDS</th>
+                            <th style="width: 18%; min-width: 175px;">Nama Data</th>
+                            <th style="width: 14%; min-width: 150px;">Konsep</th>
+                            <th style="width: 24%; min-width: 220px;">Definisi</th>
+                            <th style="width: 22%; min-width: 210px;">Klasifikasi Penyajian</th>
+                            <th style="width: 90px;" class="text-center">Ukuran</th>
+                            <th style="width: 90px;" class="text-center">Satuan</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -367,27 +563,71 @@
                             $rowNum = (($sdsnPage - 1) * 15) + $index + 1;
                             $kodesds = $item['kode_sds'] ?? ($item['code'] ?? '-');
                             $namadata = $item['nama_data'] ?? ($item['data_name'] ?? '-');
-                            $konsep = $item['konsep'] ?? ($item['concept'] ?? '-');
-                            $definisi = $item['definisi'] ?? ($item['definition'] ?? '-');
-                            $ukuran = $item['ukuran'] ?? '-';
-                            $satuan = $item['satuan'] ?? '-';
+                            $konsepItems = $parseSdsnCodedList($item['konsep'] ?? ($item['concept'] ?? ''));
+                            $definisi = trim((string) ($item['definisi'] ?? ($item['definition'] ?? '-')));
+                            $klasifikasiItems = $parseSdsnCodedList($item['klasifikasi_penyajian'] ?? ($item['klasifikasi'] ?? ''));
+                            $ukuran = trim((string) ($item['ukuran'] ?? '-'));
+                            $satuan = trim((string) ($item['satuan'] ?? '-'));
                         @endphp
                         <tr>
-                            <td class="text-center text-muted small">{{ $rowNum }}</td>
+                            <td class="text-center text-muted small fw-medium">{{ $rowNum }}</td>
                             <td class="text-center">
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-monospace">{{ $kodesds }}</span>
+                                <span class="sdsn-code-pill">{{ $kodesds }}</span>
                             </td>
                             <td>
-                                <div class="fw-bold text-dark text-capitalize">{{ $namadata }}</div>
+                                <div class="fw-semibold text-dark text-capitalize" style="font-size: 0.9rem;">{{ $namadata }}</div>
                             </td>
-                            <td class="small text-muted">{{ $konsep }}</td>
-                            <td class="small text-muted">{{ $definisi }}</td>
-                            <td class="text-center"><span class="badge bg-light text-dark border">{{ $ukuran }}</span></td>
-                            <td class="text-center"><span class="badge bg-light text-primary border">{{ $satuan }}</span></td>
+                            <td>
+                                @if(count($konsepItems) > 0)
+                                    <div class="sdsn-chip-list">
+                                        @foreach($konsepItems as $kItem)
+                                        <div class="sdsn-chip-item">
+                                            @if($kItem['code'])
+                                                <span class="sdsn-subcode sdsn-subcode-konsep">{{ $kItem['code'] }}</span>
+                                            @endif
+                                            <span class="text-capitalize">{{ $kItem['label'] }}</span>
+                                        </div>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <span class="text-muted small">-</span>
+                                @endif
+                            </td>
+                            <td class="small text-secondary" style="line-height: 1.55;">{{ $definisi !== '' ? $definisi : '-' }}</td>
+                            <td>
+                                @if(count($klasifikasiItems) > 0)
+                                    <div class="sdsn-chip-list">
+                                        @foreach($klasifikasiItems as $klItem)
+                                        <div class="sdsn-chip-item">
+                                            @if($klItem['code'])
+                                                <span class="sdsn-subcode">{{ $klItem['code'] }}</span>
+                                            @endif
+                                            <span class="text-capitalize">{{ $klItem['label'] }}</span>
+                                        </div>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <span class="text-muted small">-</span>
+                                @endif
+                            </td>
+                            <td class="text-center">
+                                @if($ukuran !== '' && $ukuran !== '-')
+                                    <span class="badge bg-light text-dark border fw-medium text-capitalize px-2 py-1">{{ $ukuran }}</span>
+                                @else
+                                    <span class="text-muted small">-</span>
+                                @endif
+                            </td>
+                            <td class="text-center">
+                                @if($satuan !== '' && $satuan !== '-')
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-medium text-capitalize px-2 py-1">{{ $satuan }}</span>
+                                @else
+                                    <span class="text-muted small">-</span>
+                                @endif
+                            </td>
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="7" class="text-center py-5 text-muted">
+                            <td colspan="8" class="text-center py-5 text-muted">
                                 <i class="fas fa-search fa-2x mb-2 text-muted"></i>
                                 <p class="mb-0">Standar data SDSN tidak ditemukan untuk kriteria pencarian ini.</p>
                             </td>
@@ -395,6 +635,87 @@
                         @endforelse
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Mobile & Tablet Responsive Card View -->
+            <div class="d-lg-none">
+                @forelse($sdsnData as $index => $item)
+                @php
+                    $rowNum = (($sdsnPage - 1) * 15) + $index + 1;
+                    $kodesds = $item['kode_sds'] ?? ($item['code'] ?? '-');
+                    $namadata = $item['nama_data'] ?? ($item['data_name'] ?? '-');
+                    $konsepItems = $parseSdsnCodedList($item['konsep'] ?? ($item['concept'] ?? ''));
+                    $definisi = trim((string) ($item['definisi'] ?? ($item['definition'] ?? '-')));
+                    $klasifikasiItems = $parseSdsnCodedList($item['klasifikasi_penyajian'] ?? ($item['klasifikasi'] ?? ''));
+                    $ukuran = trim((string) ($item['ukuran'] ?? '-'));
+                    $satuan = trim((string) ($item['satuan'] ?? '-'));
+                @endphp
+                <div class="sdsn-mobile-card bg-white">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small fw-semibold">#{{ $rowNum }}</span>
+                            <span class="sdsn-code-pill">{{ $kodesds }}</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-1">
+                            @if($ukuran !== '' && $ukuran !== '-')
+                                <span class="badge bg-light text-dark border fw-medium text-capitalize">{{ $ukuran }}</span>
+                            @endif
+                            @if($satuan !== '' && $satuan !== '-')
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle fw-medium text-capitalize">{{ $satuan }}</span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="fw-bold text-dark text-capitalize mb-2" style="font-size: 0.96rem;">{{ $namadata }}</div>
+
+                    <div class="mb-2">
+                        <div class="sdsn-mobile-label">Definisi</div>
+                        <div class="small text-secondary" style="line-height: 1.55;">{{ $definisi !== '' ? $definisi : '-' }}</div>
+                    </div>
+
+                    <div class="row g-2 pt-1">
+                        <div class="col-12 col-sm-5">
+                            <div class="sdsn-mobile-label">Konsep</div>
+                            @if(count($konsepItems) > 0)
+                                <div class="sdsn-chip-list">
+                                    @foreach($konsepItems as $kItem)
+                                    <div class="sdsn-chip-item">
+                                        @if($kItem['code'])
+                                            <span class="sdsn-subcode sdsn-subcode-konsep">{{ $kItem['code'] }}</span>
+                                        @endif
+                                        <span class="text-capitalize">{{ $kItem['label'] }}</span>
+                                    </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <span class="text-muted small">-</span>
+                            @endif
+                        </div>
+                        <div class="col-12 col-sm-7">
+                            <div class="sdsn-mobile-label">Klasifikasi Penyajian</div>
+                            @if(count($klasifikasiItems) > 0)
+                                <div class="sdsn-chip-list">
+                                    @foreach($klasifikasiItems as $klItem)
+                                    <div class="sdsn-chip-item">
+                                        @if($klItem['code'])
+                                            <span class="sdsn-subcode">{{ $klItem['code'] }}</span>
+                                        @endif
+                                        <span class="text-capitalize">{{ $klItem['label'] }}</span>
+                                    </div>
+                                    @endforeach
+                                </div>
+                            @else
+                                <span class="text-muted small">-</span>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+                @empty
+                <div class="text-center py-5 text-muted px-3">
+                    <i class="fas fa-search fa-2x mb-2 text-muted"></i>
+                    <p class="mb-0">Standar data SDSN tidak ditemukan untuk kriteria pencarian ini.</p>
+                </div>
+                @endforelse
             </div>
 
             @if($sdsnLastPage > 1)
@@ -425,40 +746,6 @@
                 </nav>
             </div>
             @endif
-        </div>
-
-        <!-- Documentation Reference Cards (Bappenas & SDSN API) -->
-        <div class="row g-4 mt-2">
-            <div class="col-lg-6">
-                <div class="card shadow-sm border-0 rounded-3 h-100 p-4">
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="bg-primary text-white p-3 rounded-3 me-3"><i class="fas fa-database fa-2x"></i></div>
-                        <div>
-                            <h5 class="fw-bold mb-1">Kode Referensi Satu Data Indonesia (Bappenas)</h5>
-                            <span class="text-muted small">data.go.id/reference</span>
-                        </div>
-                    </div>
-                    <p class="text-muted small">Pedoman standardisasi kode referensi induk Satu Data Indonesia yang mencakup data wilayah administratif, kode instansi/OPD, klasifikasi baku lapangan usaha (KBLI), dan metadata standar nasional.</p>
-                    <div class="mt-auto">
-                        <a href="https://data.go.id/reference" target="_blank" class="btn btn-outline-primary w-100"><i class="fas fa-external-link-alt me-1"></i> Buka Portal Referensi data.go.id</a>
-                    </div>
-                </div>
-            </div>
-            <div class="col-lg-6">
-                <div class="card shadow-sm border-0 rounded-3 h-100 p-4">
-                    <div class="d-flex align-items-center mb-3">
-                        <div class="bg-success text-white p-3 rounded-3 me-3"><i class="fas fa-chart-line fa-2x"></i></div>
-                        <div>
-                            <h5 class="fw-bold mb-1">Dokumentasi API SDSN BPS</h5>
-                            <span class="text-muted small">dna.web.bps.go.id/api/documentation</span>
-                        </div>
-                    </div>
-                    <p class="text-muted small">Katalog referensi konsep, definisi, klasifikasi, ukuran, dan satuan yang diterbitkan oleh Badan Pusat Statistik (BPS) Republik Indonesia sebagai Pembina Data Statistik Nasional.</p>
-                    <div class="mt-auto">
-                        <a href="https://dna.web.bps.go.id/api/documentation" target="_blank" class="btn btn-outline-success w-100"><i class="fas fa-external-link-alt me-1"></i> Buka Dokumentasi API SDSN BPS</a>
-                    </div>
-                </div>
-            </div>
         </div>
         @endif
     </div>

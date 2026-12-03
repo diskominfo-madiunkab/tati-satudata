@@ -219,6 +219,7 @@ Route::middleware(['role:walidata|pembina|walidatapendukung|administrator', 'aut
     Route::resource('box-value', BoxValueController::class);
     // standardata
     Route::get('/data_walidata/standar-data', [StandartDataController::class, 'index_walidata'])->name('walidata.standar-data.index');
+    Route::get('/data_walidata/standar-data/search-combined', [StandartDataController::class, 'searchCombined'])->name('walidata.standar-data.search-combined');
     Route::post('/data_walidata/standar-data/store', [StandartDataController::class, 'storeMaster'])->name('walidata.standar-data.store');
     Route::post('/data_walidata/standar-data/{id}/update', [StandartDataController::class, 'updateMaster'])->name('walidata.standar-data.update');
     Route::delete('/data_walidata/standar-data/{id}/destroy', [StandartDataController::class, 'destroyMaster'])->name('walidata.standar-data.destroy');

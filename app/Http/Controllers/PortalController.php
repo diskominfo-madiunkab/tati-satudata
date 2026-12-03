@@ -386,32 +386,49 @@ class PortalController extends Controller
             }));
         }
 
-        // 3. Live SDSN BPS API Fetching with token
+        // 3. Live SDSN BPS API Fetching with token (OpenAPI: https://dna.web.bps.go.id/docs?api-docs.json)
         $sdsnData = [];
         $sdsnTotal = 0;
         $sdsnPage = max(1, intval($request->get('sdsn_page', 1)));
         $sdsnLastPage = 1;
-        $sdsnToken = 'eyJ0eXAiOiJKV1QiLCJhbGciOiJSUzI1NiJ9.eyJhdWQiOiIxIiwianRpIjoiMzMyNzc0MzAwZjczMjdkZjU0NjE0YzU1YzVmNTVhOTlhMjdmNjFiZTIwM2M2MDBiNjk3ZWZjY2U2NTVhZmE0YjgwNmUzMWVmZGIxZmQ3MjMiLCJpYXQiOjE3NjI0ODYxMDYuMDk4MTM4LCJuYmYiOjE3NjI0ODYxMDYuMDk4MTQyLCJleHAiOjE3OTQwMjIxMDYuMDcwNDM2LCJzdWIiOiIzOTgiLCJzY29wZXMiOltdfQ.elTIU65UH0JBp-C3uwm0yCYcZ2W_EJGhhcsMimYu9QWEXEjiqUqFbhe1c9Km21OK9zYMbfAarIRhvrDGruPMBiyKUidaMiwY6zgUky9tTwdv3NE7iXvzXbMiTeTFnZm1zJYj_8JGeaD-ScrJWQtX-5_g9gtYZO9TVViK5PDv7XEWhitDVhM0sRpIKcFZYe4AGSN9qnBkjKgXO4yiqXLdZb2kqHvGsTSMPWTtQ44DK8atRYw7KZWjwsYxhtH9tFSNv_4GjpHgpenqEggZCZd1XreY_S-5U8MfctoOV1CD-llQ5BkOBxJ-znKZwSTAWbiHF13RvkLhib5s_bunqSIe2A';
+        $sdsnToken = config('services.bps_sdsn.token');
+        $sdsnBaseUrl = rtrim(config('services.bps_sdsn.base_url', 'https://dna.web.bps.go.id/api'), '/');
 
         if ($tab === 'sdsn') {
-            $cacheKey = 'sdsn_bps_page_' . $sdsnPage . '_' . md5($search);
-            $sdsnResponse = Cache::remember($cacheKey, 1800, function() use ($sdsnToken, $sdsnPage, $search) {
+            $sdsnSearch = trim((string) $search);
+            $cacheKey = 'sdsn_bps_v2_page_' . $sdsnPage . '_' . md5($sdsnSearch);
+            $sdsnResponse = Cache::get($cacheKey);
+
+            if (!$sdsnResponse && !empty($sdsnToken)) {
                 try {
+                    $params = [
+                        'length' => 15,
+                        'page' => $sdsnPage,
+                    ];
+                    if ($sdsnSearch !== '') {
+                        if (preg_match('/^\d+$/', $sdsnSearch)) {
+                            $params['sdscode'] = $sdsnSearch;
+                        } else {
+                            $params['title'] = $sdsnSearch;
+                        }
+                    }
+
                     $response = Http::withToken($sdsnToken)
-                        ->timeout(3)
-                        ->get('https://dna.web.bps.go.id/api/sdsn/search', [
-                            'length' => 15,
-                            'page' => $sdsnPage,
-                            'search' => $search ?: ''
-                        ]);
+                        ->acceptJson()
+                        ->timeout(15)
+                        ->get($sdsnBaseUrl . '/sdsn/search', $params);
+
                     if ($response->successful()) {
-                        return $response->json();
+                        $json = $response->json();
+                        if (isset($json['result']['data'])) {
+                            $sdsnResponse = $json;
+                            Cache::put($cacheKey, $sdsnResponse, 1800);
+                        }
                     }
                 } catch (\Throwable $e) {
                     // Fail silently to local fallback
                 }
-                return null;
-            });
+            }
 
             if ($sdsnResponse && isset($sdsnResponse['result']['data'])) {
                 $sdsnData = $sdsnResponse['result']['data'];
@@ -437,6 +454,7 @@ class PortalController extends Controller
                         'nama_data' => $st->nama_data ?? 'Standar Data Statistik Daerah',
                         'konsep' => $st->konsep ?? 'Statistik Sektoral',
                         'definisi' => $st->definisi ?? 'Definisi Standar Data SDI',
+                        'klasifikasi_penyajian' => $st->klasifikasi ?? '-',
                         'ukuran' => $st->ukuran ?? 'Jumlah / Nilai',
                         'satuan' => $st->satuan ?? 'Satuan Unit',
                     ];

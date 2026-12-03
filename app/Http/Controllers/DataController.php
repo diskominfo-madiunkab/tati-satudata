@@ -449,41 +449,33 @@ class DataController extends Controller
             ->get();
 
         // Referensi Indikator Pembangunan (API Bappenas data.go.id idCategory=1401)
-        $referensiIp = \Illuminate\Support\Facades\Cache::remember('bappenas_ip_create_list', 3600, function () {
+        $referensiIp = \Illuminate\Support\Facades\Cache::get('bappenas_ip_create_list_all');
+        if (!is_array($referensiIp)) {
+            $referensiIp = [];
             try {
-                $resIp = Http::timeout(5)->get('https://data.go.id/api/reference/detail', ['idCategory' => 1401]);
-                if ($resIp->successful() && isset($resIp->json()['data'])) {
-                    return array_slice($resIp->json()['data'], 0, 300);
+                $resIp = Http::timeout(15)->get('https://data.go.id/api/reference/detail', ['idCategory' => 1401]);
+                if ($resIp->successful() && isset($resIp->json()['data']) && is_array($resIp->json()['data'])) {
+                    $referensiIp = $resIp->json()['data'];
+                    \Illuminate\Support\Facades\Cache::put('bappenas_ip_create_list_all', $referensiIp, 3600);
                 }
             } catch (\Throwable $th) {
-                // fallback below
+                // fallback empty array
             }
-            return [];
-        });
+        }
 
         // get e-walidata
         try {
-            $response = Http::timeout(5)->withToken(env('SIPD_API_KEY'))
+            $response = Http::timeout(120)->withToken(env('SIPD_API_KEY'))
                 ->get('https://sipd.go.id/ewalidata/serv/get_ref_dssd', [
                     'kodepemda' => '3519',
                 ]);
             $sipd = $response->json();
-            if (! $response->ok() || empty($sipd)) {
+            if (! $response->ok() || ! is_array($sipd)) {
                 $sipd = [];
             }
         } catch (\Throwable $th) {
+            Alert::error('Gagal', 'Gagal Mengambil Data SIPD karena terlalu lama merespon. Silakan coba lagi nanti.');
             $sipd = [];
-        }
-
-        // Fallback Referensi Indikator jika API E-Walidata SIPD tidak merespons
-        if (empty($sipd) || !is_array($sipd)) {
-            $sipd = [
-                ['kodeindikator' => '1.01.000001', 'uraian_indikator' => 'Asrama sekolah', 'satuan' => 'Unit', 'bidangurusan' => '1.01 - URUSAN PEMERINTAHAN BIDANG PENDIDIKAN'],
-                ['kodeindikator' => '1.01.000002', 'uraian_indikator' => 'Asrama sekolah yang perlu direhabilitasi', 'satuan' => 'Unit', 'bidangurusan' => '1.01 - URUSAN PEMERINTAHAN BIDANG PENDIDIKAN'],
-                ['kodeindikator' => '1.02.000001', 'uraian_indikator' => 'Persentase Rumah Sakit Terakreditasi', 'satuan' => '%', 'bidangurusan' => '1.02 - URUSAN PEMERINTAHAN BIDANG KESEHATAN'],
-                ['kodeindikator' => '1.02.000002', 'uraian_indikator' => 'Persentase Puskesmas Terakreditasi', 'satuan' => '%', 'bidangurusan' => '1.02 - URUSAN PEMERINTAHAN BIDANG KESEHATAN'],
-                ['kodeindikator' => '1.03.000001', 'uraian_indikator' => 'Persentase Panjang Jalan Kabupaten dalam Kondisi Mantap', 'satuan' => '%', 'bidangurusan' => '1.03 - PEKERJAAN UMUM DAN PENATAAN RUANG'],
-            ];
         }
 
         return view('pages.contents.walidata.createdata', compact('data_tahun', 'opd', 'data', 'sumber', 'tahun', 'sipd', 'standarDataList', 'referensiIp'));
@@ -491,10 +483,73 @@ class DataController extends Controller
 
     public function fetch_data_sipd(Request $request)
     {
-
-        $kodeindikator = $request->query('kodeindikator');
+        $source = $request->query('source', '');
+        $kodeindikator = trim((string) $request->query('kodeindikator', ''));
         $tahun_sipd = $request->query('tahun');
-        $uraian_indikator = $request->query('uraian_indikator');
+        $uraian_indikator = trim((string) $request->query('uraian_indikator', ''));
+        $satuan_prefill = trim((string) $request->query('satuan', ''));
+        $definisi_prefill = trim((string) $request->query('definisi', ''));
+        $klasifikasi_prefill = trim((string) $request->query('klasifikasi', ''));
+        $kategori_rad_prefill = '';
+
+        // Always look up Bappenas IP API when source=ip or source not explicitly sipd
+        if (($source === 'ip' || $source === '') && $kodeindikator !== '') {
+            $cachedIp = \Illuminate\Support\Facades\Cache::get('bappenas_ip_create_list_all');
+            if (!is_array($cachedIp)) {
+                try {
+                    $resIp = Http::timeout(15)->get('https://data.go.id/api/reference/detail', ['idCategory' => 1401]);
+                    if ($resIp->successful() && isset($resIp->json()['data']) && is_array($resIp->json()['data'])) {
+                        $cachedIp = $resIp->json()['data'];
+                        \Illuminate\Support\Facades\Cache::put('bappenas_ip_create_list_all', $cachedIp, 3600);
+                    }
+                } catch (\Throwable $th) {
+                    $cachedIp = [];
+                }
+            }
+
+            if (is_array($cachedIp)) {
+                foreach ($cachedIp as $ipItem) {
+                    if (strcasecmp(trim((string) ($ipItem['KodeIndikator'] ?? '')), $kodeindikator) === 0) {
+                        $source = 'ip';
+                        $uraian_indikator = $uraian_indikator !== '' ? $uraian_indikator : trim((string) ($ipItem['NamaIndikator'] ?? ''));
+                        $satuan_prefill = trim((string) ($ipItem['Satuan'] ?? ''));
+                        $definisi_prefill = trim((string) ($ipItem['Definisi'] ?? ''));
+                        $klasifikasi_prefill = trim((string) ($ipItem['Klasifikasi'] ?? ''));
+
+                        // Match Kategori RAD Level 2 by KodeIndikator prefix (e.g. "01.01" -> "RAD.01.01 ...") or TaggingRAD
+                        $radPrefix = '';
+                        if (preg_match('/^(\d{2}\.\d{2})/', $kodeindikator, $m)) {
+                            $radPrefix = 'RAD.' . $m[1];
+                        }
+                        $taggingRad = strtoupper(trim((string) ($ipItem['TaggingRAD'] ?? '')));
+
+                        foreach (Data::KATEGORI_RAD_LEVEL_2 as $radOption) {
+                            if ($radPrefix !== '' && str_starts_with($radOption, $radPrefix . ' ')) {
+                                $kategori_rad_prefill = $radOption;
+                                break;
+                            }
+                        }
+                        if ($kategori_rad_prefill === '' && $taggingRad !== '') {
+                            foreach (Data::KATEGORI_RAD_LEVEL_2 as $radOption) {
+                                if (str_contains(strtoupper($radOption), $taggingRad)) {
+                                    $kategori_rad_prefill = $radOption;
+                                    break;
+                                }
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        if ($source === '') {
+            $source = 'sipd';
+        }
+
+        $pageLabel = $source === 'ip'
+            ? 'Tambah Data dari Kode Referensi IP'
+            : 'Tambah Data dari E-Walidata';
 
         $opdsQuery = Opd::select('id', 'nama_opd')
             ->whereNotIn('nama_opd', ['Adminstrator', 'Administrator', 'TATI']);
@@ -502,7 +557,11 @@ class DataController extends Controller
         $sumber = SumberData::where('is_active', 1)->get();
         $tahun = MasterTahun::where('is_active', 1)->get();
 
-        return view('pages.contents.walidata.create_sipd', compact('opd', 'sumber', 'tahun', 'kodeindikator', 'tahun_sipd', 'uraian_indikator'));
+        return view('pages.contents.walidata.create_sipd', compact(
+            'opd', 'sumber', 'tahun', 'source', 'pageLabel',
+            'kodeindikator', 'tahun_sipd', 'uraian_indikator',
+            'satuan_prefill', 'definisi_prefill', 'klasifikasi_prefill', 'kategori_rad_prefill'
+        ));
     }
 
     public function index_data(Request $request)

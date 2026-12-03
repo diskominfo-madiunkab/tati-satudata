@@ -124,21 +124,168 @@
                                     <div class="row mb-3">
                                         <label for="nama_standar" class="col-sm-3 col-form-label">Nama Standar</label>
                                         <div class="col-sm-9">
-                                            <input id="nama_standar" name="nama_standar" type="text" class="form-control" list="datalistStandarData" placeholder="Ketik Nama Standar untuk mencari di Master Standar Data (opsional)...">
-                                            <datalist id="datalistStandarData">
-                                                @foreach ($standarDataList ?? [] as $std)
-                                                    <option value="{{ $std->konsep }}"
-                                                        data-kode="{{ $std->kode ?: $std->id }}"
-                                                        data-konsep="{{ $std->konsep }}"
-                                                        data-definisi="{{ $std->definisi }}"
-                                                        data-ukuran="{{ $std->ukuran }}"
-                                                        data-satuan="{{ $std->satuan }}"
-                                                        data-klasifikasi="{{ $std->klasifikasi }}">
-                                                        {{ $std->kode ? '[' . $std->kode . '] ' : '' }}{{ Str::limit($std->konsep, 80) }}
-                                                    </option>
-                                                @endforeach
-                                            </datalist>
-                                            <small class="text-muted">Jika Nama Standar ditemukan pada Master Standar Data, maka Kode, Konsep, Definisi, Ukuran, Satuan, dan Klasifikasi terisi otomatis. Jika tidak ditemukan, boleh dikosongkan.</small>
+                                            <style>
+                                                .std-ac-wrapper {
+                                                    position: relative;
+                                                }
+                                                .std-ac-input-wrap {
+                                                    position: relative;
+                                                }
+                                                .std-ac-input-wrap .form-control {
+                                                    padding-right: 4.5rem;
+                                                }
+                                                .std-ac-actions {
+                                                    position: absolute;
+                                                    top: 50%;
+                                                    right: 0.65rem;
+                                                    transform: translateY(-50%);
+                                                    display: flex;
+                                                    align-items: center;
+                                                    gap: 0.35rem;
+                                                    z-index: 3;
+                                                }
+                                                .std-ac-clear {
+                                                    border: 0;
+                                                    background: transparent;
+                                                    color: #94a3b8;
+                                                    padding: 0 0.2rem;
+                                                    line-height: 1;
+                                                    cursor: pointer;
+                                                    display: none;
+                                                }
+                                                .std-ac-clear:hover {
+                                                    color: #475569;
+                                                }
+                                                .std-ac-dropdown {
+                                                    position: absolute;
+                                                    top: calc(100% + 4px);
+                                                    left: 0;
+                                                    right: 0;
+                                                    z-index: 1055;
+                                                    background: #ffffff;
+                                                    border: 1px solid #cbd5e1;
+                                                    border-radius: 0.6rem;
+                                                    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+                                                    display: none;
+                                                    overflow: hidden;
+                                                }
+                                                .std-ac-header {
+                                                    display: flex;
+                                                    flex-wrap: wrap;
+                                                    align-items: center;
+                                                    justify-content: space-between;
+                                                    gap: 0.4rem;
+                                                    padding: 0.55rem 0.75rem;
+                                                    background: #f8fafc;
+                                                    border-bottom: 1px solid #e2e8f0;
+                                                }
+                                                .std-ac-tabs {
+                                                    display: flex;
+                                                    flex-wrap: wrap;
+                                                    gap: 0.3rem;
+                                                }
+                                                .std-ac-tab {
+                                                    border: 1px solid #cbd5e1;
+                                                    background: #ffffff;
+                                                    color: #475569;
+                                                    font-size: 0.72rem;
+                                                    font-weight: 600;
+                                                    padding: 0.2rem 0.55rem;
+                                                    border-radius: 999px;
+                                                    cursor: pointer;
+                                                    transition: all 0.15s ease;
+                                                }
+                                                .std-ac-tab.active {
+                                                    background: #0d6efd;
+                                                    border-color: #0d6efd;
+                                                    color: #ffffff;
+                                                }
+                                                .std-ac-list {
+                                                    max-height: 340px;
+                                                    overflow-y: auto;
+                                                }
+                                                .std-ac-item {
+                                                    padding: 0.65rem 0.85rem;
+                                                    border-bottom: 1px solid #f1f5f9;
+                                                    cursor: pointer;
+                                                    transition: background-color 0.12s ease;
+                                                }
+                                                .std-ac-item:last-child {
+                                                    border-bottom: 0;
+                                                }
+                                                .std-ac-item:hover,
+                                                .std-ac-item.is-active {
+                                                    background-color: #eff6ff;
+                                                }
+                                                .std-ac-badge-db {
+                                                    display: inline-flex;
+                                                    align-items: center;
+                                                    gap: 0.25rem;
+                                                    font-size: 0.68rem;
+                                                    font-weight: 700;
+                                                    padding: 0.18rem 0.5rem;
+                                                    border-radius: 999px;
+                                                    background-color: #ecfdf5;
+                                                    color: #047857;
+                                                    border: 1px solid #a7f3d0;
+                                                    white-space: nowrap;
+                                                }
+                                                .std-ac-badge-api {
+                                                    display: inline-flex;
+                                                    align-items: center;
+                                                    gap: 0.25rem;
+                                                    font-size: 0.68rem;
+                                                    font-weight: 700;
+                                                    padding: 0.18rem 0.5rem;
+                                                    border-radius: 999px;
+                                                    background-color: #eff6ff;
+                                                    color: #1d4ed8;
+                                                    border: 1px solid #bfdbfe;
+                                                    white-space: nowrap;
+                                                }
+                                                .std-ac-kode {
+                                                    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+                                                    font-size: 0.72rem;
+                                                    font-weight: 600;
+                                                    padding: 0.1rem 0.4rem;
+                                                    border-radius: 0.3rem;
+                                                    background: #f1f5f9;
+                                                    color: #334155;
+                                                    border: 1px solid #e2e8f0;
+                                                }
+                                                .std-ac-def {
+                                                    font-size: 0.76rem;
+                                                    color: #64748b;
+                                                    display: -webkit-box;
+                                                    -webkit-line-clamp: 2;
+                                                    -webkit-box-orient: vertical;
+                                                    overflow: hidden;
+                                                    margin-top: 0.2rem;
+                                                }
+                                            </style>
+                                            <div class="std-ac-wrapper" id="standarAutocompleteWrapper">
+                                                <div class="std-ac-input-wrap">
+                                                    <input id="nama_standar" name="nama_standar" type="text" class="form-control" autocomplete="off" placeholder="Ketik nama standar atau kode SDS untuk mencari di Internal DB & API SDSN BPS (opsional)...">
+                                                    <div class="std-ac-actions">
+                                                        <span id="stdAcSpinner" class="spinner-border spinner-border-sm text-primary" role="status" style="display: none;"></span>
+                                                        <button type="button" id="stdAcClear" class="std-ac-clear" title="Bersihkan"><i class="bi bi-x-circle-fill"></i></button>
+                                                        <i class="bi bi-search text-muted small"></i>
+                                                    </div>
+                                                </div>
+                                                <div class="std-ac-dropdown" id="stdAcDropdown">
+                                                    <div class="std-ac-header">
+                                                        <div class="std-ac-tabs">
+                                                            <button type="button" class="std-ac-tab active" data-filter="all">Semua (<span id="stdCountAll">0</span>)</button>
+                                                            <button type="button" class="std-ac-tab" data-filter="db"><i class="bi bi-hdd-stack me-1"></i>Internal DB (<span id="stdCountDb">0</span>)</button>
+                                                            <button type="button" class="std-ac-tab" data-filter="api"><i class="bi bi-cloud-check me-1"></i>API SDSN BPS (<span id="stdCountApi">0</span>)</button>
+                                                        </div>
+                                                        <small id="stdApiNote" class="text-muted" style="font-size: 0.7rem;"></small>
+                                                    </div>
+                                                    <div class="std-ac-list" id="stdAcList"></div>
+                                                </div>
+                                            </div>
+                                            <div id="stdSelectedSourceInfo" class="mt-1" style="display: none;"></div>
+                                            <small class="text-muted">Pencarian dilakukan sekaligus di <strong>Internal DB</strong> dan <strong>API SDSN BPS</strong>. Pilih salah satu untuk mengisi otomatis Kode, Konsep, Definisi, Ukuran, Satuan, dan Klasifikasi.</small>
                                         </div>
                                     </div>
 
@@ -368,7 +515,7 @@
                                                 <td>{{ $ipItem['Satuan'] ?? '-' }}</td>
                                                 <td class="small text-muted">{{ Str::limit($ipItem['Definisi'] ?? '-', 90) }}</td>
                                                 <td>
-                                                    <a href="{{ route('data_walidata.fetch.sipd', ['kodeindikator' => $ipItem['KodeIndikator'] ?? '', 'uraian_indikator' => $ipItem['NamaIndikator'] ?? '']) }}"
+                                                    <a href="{{ route('data_walidata.fetch.sipd', ['source' => 'ip', 'kodeindikator' => $ipItem['KodeIndikator'] ?? '', 'uraian_indikator' => $ipItem['NamaIndikator'] ?? '']) }}"
                                                         class="btn btn-sm btn-primary">
                                                         <i class="bi bi-bookmarks"></i> Add
                                                     </a>
@@ -516,27 +663,362 @@
                     table.ajax.reload();
                 });
 
-                $('#nama_standar').on('input change', function() {
-                    var val = $(this).val();
-                    var opt = $('#datalistStandarData option').filter(function() {
-                        return $(this).val() === val;
-                    }).first();
-                    if (opt.length) {
-                        var kd = opt.data('kode');
-                        var k = opt.data('konsep');
-                        var d = opt.data('definisi');
-                        var u = opt.data('ukuran');
-                        var s = opt.data('satuan');
-                        var c = opt.data('klasifikasi');
+                // Combined Autocomplete: Internal DB + Live API SDSN BPS (with Deduplication & Infinite Scroll)
+                (function initStandarAutocomplete() {
+                    var $input = $('#nama_standar');
+                    var $dropdown = $('#stdAcDropdown');
+                    var $list = $('#stdAcList');
+                    var $spinner = $('#stdAcSpinner');
+                    var $clear = $('#stdAcClear');
+                    var $sourceInfo = $('#stdSelectedSourceInfo');
+                    var $apiNote = $('#stdApiNote');
+                    var searchUrl = "{{ route('walidata.standar-data.search-combined') }}";
 
-                        if (kd) $('#kode_standar_data').val(kd);
-                        if (k) $('#konsep').val(k);
-                        if (d) $('#definisi').val(d);
-                        if (u) $('#ukuran').val(u);
-                        if (s) $('#satuan').val(s);
-                        if (c) $('#klasifikasi_penyajian').val(c);
+                    var currentQuery = '';
+                    var currentDbItems = [];
+                    var currentApiItems = [];
+                    var dbSeenKeys = {};
+                    var apiSeenKeys = {};
+                    var dbTotal = 0;
+                    var apiTotal = 0;
+                    var dbPage = 1;
+                    var apiPage = 1;
+                    var dbHasMore = false;
+                    var apiHasMore = false;
+
+                    var activeFilter = 'all';
+                    var activeIndex = -1;
+                    var debounceTimer = null;
+                    var activeXhr = null;
+                    var isLoadingMore = false;
+                    var hasLoadedInitial = false;
+
+                    function escapeHtml(str) {
+                        return String(str || '')
+                            .replace(/&/g, '&amp;')
+                            .replace(/</g, '&lt;')
+                            .replace(/>/g, '&gt;')
+                            .replace(/"/g, '&quot;')
+                            .replace(/'/g, '&#039;');
                     }
-                });
+
+                    function formatNumber(n) {
+                        return Number(n || 0).toLocaleString('id-ID');
+                    }
+
+                    function makeItemKey(item) {
+                        return (String(item.kode || '').trim() + '|' + String(item.nama_standar || item.konsep || '').trim()).toLowerCase();
+                    }
+
+                    function appendUnique(targetArr, seenMap, incoming) {
+                        (incoming || []).forEach(function(item) {
+                            var key = makeItemKey(item);
+                            if (!seenMap[key]) {
+                                seenMap[key] = true;
+                                targetArr.push(item);
+                            }
+                        });
+                    }
+
+                    function getFilteredItems() {
+                        if (activeFilter === 'db') return currentDbItems;
+                        if (activeFilter === 'api') return currentApiItems;
+                        return currentDbItems.concat(currentApiItems);
+                    }
+
+                    function hasMoreForActiveFilter() {
+                        if (activeFilter === 'db') return dbHasMore;
+                        if (activeFilter === 'api') return apiHasMore;
+                        return dbHasMore || apiHasMore;
+                    }
+
+                    function buildItemHtml(item, idx) {
+                        var badgeHtml = item.source === 'api'
+                            ? '<span class="std-ac-badge-api"><i class="bi bi-cloud-check"></i> API SDSN BPS</span>'
+                            : '<span class="std-ac-badge-db"><i class="bi bi-hdd-stack"></i> Internal DB</span>';
+                        var kodeHtml = item.kode
+                            ? '<span class="std-ac-kode">' + escapeHtml(item.kode) + '</span>'
+                            : '';
+                        var metaParts = [];
+                        if (item.ukuran) metaParts.push('Ukuran: ' + escapeHtml(item.ukuran));
+                        if (item.satuan) metaParts.push('Satuan: ' + escapeHtml(item.satuan));
+                        var metaHtml = metaParts.length
+                            ? '<div class="text-muted mt-1" style="font-size: 0.7rem;">' + metaParts.join(' &bull; ') + '</div>'
+                            : '';
+
+                        return (
+                            '<div class="std-ac-item" data-idx="' + idx + '">' +
+                                '<div class="d-flex align-items-start justify-content-between gap-2">' +
+                                    '<div class="d-flex flex-wrap align-items-center gap-1">' +
+                                        kodeHtml +
+                                        '<span class="fw-semibold text-dark small text-capitalize">' + escapeHtml(item.nama_standar) + '</span>' +
+                                    '</div>' +
+                                    badgeHtml +
+                                '</div>' +
+                                (item.definisi ? '<div class="std-ac-def">' + escapeHtml(item.definisi) + '</div>' : '') +
+                                metaHtml +
+                            '</div>'
+                        );
+                    }
+
+                    function renderFooterHtml() {
+                        if (isLoadingMore) {
+                            return (
+                                '<div class="text-center py-2 text-primary small bg-light border-top">' +
+                                    '<span class="spinner-border spinner-border-sm me-1"></span> Memuat data lainnya...' +
+                                '</div>'
+                            );
+                        }
+                        if (hasMoreForActiveFilter()) {
+                            return (
+                                '<div class="text-center py-2 text-muted bg-light border-top" style="font-size: 0.72rem;">' +
+                                    '<i class="bi bi-arrow-down-circle me-1"></i> Scroll ke bawah untuk memuat data berikutnya' +
+                                '</div>'
+                            );
+                        }
+                        return (
+                            '<div class="text-center py-2 text-muted bg-light border-top" style="font-size: 0.72rem;">' +
+                                'Semua hasil (' + formatNumber(getFilteredItems().length) + ') telah ditampilkan' +
+                            '</div>'
+                        );
+                    }
+
+                    function renderList(preserveScroll) {
+                        $('#stdCountDb').text(formatNumber(dbTotal));
+                        $('#stdCountApi').text(formatNumber(apiTotal));
+                        $('#stdCountAll').text(formatNumber(dbTotal + apiTotal));
+
+                        var prevScrollTop = preserveScroll ? $list.scrollTop() : 0;
+                        var items = getFilteredItems();
+                        activeIndex = -1;
+
+                        if (!items.length) {
+                            $list.html(
+                                '<div class="text-center py-4 px-3 text-muted small">' +
+                                    '<i class="bi bi-search d-block fs-5 mb-1"></i>' +
+                                    'Tidak ditemukan standar data yang cocok. Anda tetap dapat mengetik manual.' +
+                                '</div>'
+                            );
+                            return;
+                        }
+
+                        var html = items.map(buildItemHtml).join('') + renderFooterHtml();
+                        $list.html(html);
+
+                        if (preserveScroll) {
+                            $list.scrollTop(prevScrollTop);
+                        } else {
+                            $list.scrollTop(0);
+                        }
+                    }
+
+                    function selectItem(item) {
+                        if (!item) return;
+                        $input.val(item.nama_standar || item.konsep || '');
+                        $('#kode_standar_data').val(item.kode || '');
+                        $('#konsep').val(item.konsep || item.nama_standar || '');
+                        $('#definisi').val(item.definisi || '');
+                        $('#ukuran').val(item.ukuran || '');
+                        $('#satuan').val(item.satuan || '');
+                        $('#klasifikasi_penyajian').val(item.klasifikasi || '');
+
+                        var badgeClass = item.source === 'api' ? 'std-ac-badge-api' : 'std-ac-badge-db';
+                        var iconClass = item.source === 'api' ? 'bi-cloud-check' : 'bi-hdd-stack';
+                        var kodeText = item.kode ? ' &bull; Kode: <code>' + escapeHtml(item.kode) + '</code>' : '';
+                        $sourceInfo
+                            .html('<span class="' + badgeClass + '"><i class="bi ' + iconClass + '"></i> Terisi dari ' + escapeHtml(item.source_label) + kodeText + '</span>')
+                            .show();
+
+                        $clear.show();
+                        $dropdown.hide();
+                    }
+
+                    function fetchResults(query) {
+                        if (activeXhr && activeXhr.readyState !== 4) {
+                            activeXhr.abort();
+                        }
+
+                        currentQuery = query;
+                        currentDbItems = [];
+                        currentApiItems = [];
+                        dbSeenKeys = {};
+                        apiSeenKeys = {};
+                        dbPage = 1;
+                        apiPage = 1;
+                        dbHasMore = false;
+                        apiHasMore = false;
+                        isLoadingMore = false;
+
+                        $spinner.show();
+                        $apiNote.text('Mencari di DB & API...');
+
+                        activeXhr = $.ajax({
+                            url: searchUrl,
+                            type: 'GET',
+                            dataType: 'json',
+                            data: { q: query, source: 'all', db_page: 1, api_page: 1 },
+                            success: function(res) {
+                                appendUnique(currentDbItems, dbSeenKeys, res.db);
+                                appendUnique(currentApiItems, apiSeenKeys, res.api);
+                                dbTotal = res.db_total || currentDbItems.length;
+                                apiTotal = res.api_total || currentApiItems.length;
+                                dbHasMore = !!res.db_has_more;
+                                apiHasMore = !!res.api_has_more;
+                                hasLoadedInitial = true;
+
+                                if (res.api_status === 'ok') {
+                                    $apiNote.text('');
+                                } else {
+                                    $apiNote.html('<span class="text-warning"><i class="bi bi-exclamation-triangle me-1"></i>API SDSN tidak merespons</span>');
+                                }
+
+                                renderList(false);
+                                $dropdown.show();
+                            },
+                            error: function(xhr, status) {
+                                if (status === 'abort') return;
+                                $apiNote.html('<span class="text-danger">Gagal memuat data</span>');
+                            },
+                            complete: function() {
+                                $spinner.hide();
+                            }
+                        });
+                    }
+
+                    function loadMore() {
+                        if (isLoadingMore || !hasMoreForActiveFilter()) return;
+
+                        var fetchSource = activeFilter;
+                        var nextDbPage = dbPage;
+                        var nextApiPage = apiPage;
+
+                        if (activeFilter === 'db') {
+                            nextDbPage = dbPage + 1;
+                        } else if (activeFilter === 'api') {
+                            nextApiPage = apiPage + 1;
+                        } else {
+                            if (dbHasMore && apiHasMore) {
+                                fetchSource = 'all';
+                                nextDbPage = dbPage + 1;
+                                nextApiPage = apiPage + 1;
+                            } else if (dbHasMore) {
+                                fetchSource = 'db';
+                                nextDbPage = dbPage + 1;
+                            } else if (apiHasMore) {
+                                fetchSource = 'api';
+                                nextApiPage = apiPage + 1;
+                            } else {
+                                return;
+                            }
+                        }
+
+                        isLoadingMore = true;
+                        renderList(true);
+
+                        activeXhr = $.ajax({
+                            url: searchUrl,
+                            type: 'GET',
+                            dataType: 'json',
+                            data: {
+                                q: currentQuery,
+                                source: fetchSource,
+                                db_page: nextDbPage,
+                                api_page: nextApiPage
+                            },
+                            success: function(res) {
+                                if (fetchSource === 'all' || fetchSource === 'db') {
+                                    dbPage = nextDbPage;
+                                    appendUnique(currentDbItems, dbSeenKeys, res.db);
+                                    dbHasMore = !!res.db_has_more;
+                                }
+                                if (fetchSource === 'all' || fetchSource === 'api') {
+                                    apiPage = nextApiPage;
+                                    appendUnique(currentApiItems, apiSeenKeys, res.api);
+                                    apiHasMore = !!res.api_has_more;
+                                }
+                            },
+                            complete: function() {
+                                isLoadingMore = false;
+                                renderList(true);
+                            }
+                        });
+                    }
+
+                    $list.on('scroll', function() {
+                        var el = this;
+                        if (el.scrollTop + el.clientHeight >= el.scrollHeight - 70) {
+                            loadMore();
+                        }
+                    });
+
+                    $input.on('focus', function() {
+                        if (!hasLoadedInitial) {
+                            fetchResults($.trim($input.val()));
+                        } else {
+                            $dropdown.show();
+                        }
+                    });
+
+                    $input.on('input', function() {
+                        var q = $.trim($input.val());
+                        $clear.toggle(q.length > 0);
+                        $sourceInfo.hide();
+                        clearTimeout(debounceTimer);
+                        debounceTimer = setTimeout(function() {
+                            fetchResults(q);
+                        }, 320);
+                    });
+
+                    $input.on('keydown', function(e) {
+                        if (!$dropdown.is(':visible')) return;
+                        var $items = $list.find('.std-ac-item');
+                        if (!$items.length) return;
+
+                        if (e.key === 'ArrowDown') {
+                            e.preventDefault();
+                            activeIndex = (activeIndex + 1) % $items.length;
+                            $items.removeClass('is-active').eq(activeIndex).addClass('is-active')[0].scrollIntoView({ block: 'nearest' });
+                        } else if (e.key === 'ArrowUp') {
+                            e.preventDefault();
+                            activeIndex = (activeIndex - 1 + $items.length) % $items.length;
+                            $items.removeClass('is-active').eq(activeIndex).addClass('is-active')[0].scrollIntoView({ block: 'nearest' });
+                        } else if (e.key === 'Enter' && activeIndex >= 0) {
+                            e.preventDefault();
+                            var selected = getFilteredItems()[activeIndex];
+                            selectItem(selected);
+                        } else if (e.key === 'Escape') {
+                            $dropdown.hide();
+                        }
+                    });
+
+                    $list.on('mousedown', '.std-ac-item', function(e) {
+                        e.preventDefault();
+                        var idx = parseInt($(this).data('idx'), 10);
+                        var selected = getFilteredItems()[idx];
+                        selectItem(selected);
+                    });
+
+                    $dropdown.on('mousedown', '.std-ac-tab', function(e) {
+                        e.preventDefault();
+                        activeFilter = $(this).data('filter');
+                        $dropdown.find('.std-ac-tab').removeClass('active');
+                        $(this).addClass('active');
+                        renderList(false);
+                    });
+
+                    $clear.on('click', function() {
+                        $input.val('').focus();
+                        $clear.hide();
+                        $sourceInfo.hide();
+                        fetchResults('');
+                    });
+
+                    $(document).on('mousedown', function(e) {
+                        if (!$(e.target).closest('#standarAutocompleteWrapper').length) {
+                            $dropdown.hide();
+                        }
+                    });
+                })();
 
                 $("#head-cb").on('click', function() {
                     var isChecked = $("#head-cb").prop('checked');

@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'bps_sdsn' => [
+        'base_url' => env('BPS_SDSN_API_URL', 'https://dna.web.bps.go.id/api'),
+        'token' => env('BPS_SDSN_API_TOKEN'),
+    ],
+
 ];

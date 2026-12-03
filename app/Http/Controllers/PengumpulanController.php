@@ -497,7 +497,80 @@ class PengumpulanController extends Controller
         $axis_y = json_encode($axis_y);
         $axis_x = json_encode($axis_x);
         $document = Document::where('type', 'TEMPLATE BERKAS DATA')->get();
-        $districts = DB::table('indonesia_districts')->where('city_code', '3519')->orderBy('code')->get();
+        $districts = DB::table('indonesia_districts')
+            ->where('city_code', '3519')
+            ->orderBy('code')
+            ->get()
+            ->map(function ($d) {
+                $d->name = ucwords(strtolower(str_ireplace('KEBON SARI', 'Kebonsari', (string) $d->name)));
+                return $d;
+            });
+
+        // Cari data historis tahun sebelumnya untuk dataset yang sama (Opsi A: Auto-merge time-series)
+        $prevGrid = null;
+        if (!empty($data->tahun)) {
+            $prevCandidates = Data::where('opd_id', $data->opd_id)
+                ->where('id', '!=', $data->id)
+                ->where('tahun', '<', $data->tahun)
+                ->where(function ($q) use ($data) {
+                    if (!empty($data->kode_ddd)) {
+                        $q->where('kode_ddd', $data->kode_ddd)
+                          ->orWhere('nama_data', $data->nama_data);
+                    } else {
+                        $q->where('nama_data', $data->nama_data);
+                    }
+                })
+                ->orderBy('tahun', 'desc')
+                ->orderBy('id', 'desc')
+                ->limit(5)
+                ->get();
+
+            foreach ($prevCandidates as $cand) {
+                if (!empty($cand->data_grid_json)) {
+                    $decoded = json_decode($cand->data_grid_json, true);
+                    if (is_array($decoded) && !empty($decoded['headers']) && !empty($decoded['rows'])) {
+                        $prevGrid = [
+                            'data_id' => $cand->id,
+                            'tahun' => $cand->tahun,
+                            'headers' => array_values($decoded['headers']),
+                            'rows' => array_values($decoded['rows']),
+                        ];
+                        break;
+                    }
+                }
+
+                $candTable = VisualTable::where('id_data', $cand->id)->first();
+                if ($candTable) {
+                    $candHeaders = VisualHeader::where('id_namatabel', $candTable->id)
+                        ->orderBy('urutan_menyamping')
+                        ->get();
+                    $candRowsGrouped = VisualIsi::where('id_namatabel', $candTable->id)
+                        ->orderBy('urutan_kebawah')
+                        ->get()
+                        ->groupBy('urutan_kebawah');
+
+                    if ($candHeaders->isNotEmpty() && $candRowsGrouped->isNotEmpty()) {
+                        $pHeaders = $candHeaders->pluck('header')->values()->all();
+                        $pRows = [];
+                        foreach ($candRowsGrouped->values() as $rGroup) {
+                            $rowVals = [];
+                            foreach ($candHeaders as $ch) {
+                                $cell = $rGroup->firstWhere('id_header', $ch->id);
+                                $rowVals[] = $cell ? (string) $cell->isi : '';
+                            }
+                            $pRows[] = $rowVals;
+                        }
+                        $prevGrid = [
+                            'data_id' => $cand->id,
+                            'tahun' => $cand->tahun,
+                            'headers' => $pHeaders,
+                            'rows' => $pRows,
+                        ];
+                        break;
+                    }
+                }
+            }
+        }
 
         if ($data->status_id == 7) {
             Alert::info('Perhatian!', 'Jika ingin revisi berkas, harap hapus terlebih dahulu berkas yang akan di revisi!');
@@ -520,7 +593,8 @@ class PengumpulanController extends Controller
             'kategori',
             'seriesData',
             'seriesDataLine',
-            'districts'
+            'districts',
+            'prevGrid'
         ));
     }
 
@@ -989,7 +1063,14 @@ class PengumpulanController extends Controller
 
     public function simpanGrid($id, Request $request)
     {
-        $data = Data::when(auth()->user()->hasAnyRole('produsen'), fn($q) => $q->where('opd_id', auth()->user()->opd_id))->findOrFail($id);
+        if (!auth()->check() || !auth()->user()->hasAnyRole('produsen')) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Hanya Produsen Data yang dapat mengisi atau menyimpan data pengumpulan.',
+            ], 403);
+        }
+
+        $data = Data::where('opd_id', auth()->user()->opd_id)->findOrFail($id);
 
         $request->validate([
             'headers' => 'required|array',
@@ -1049,11 +1130,67 @@ class PengumpulanController extends Controller
 
         activity()->causedBy(auth()->id())->performedOn($data)->log('Menyimpan data grid tabular untuk: ' . $data->nama_data);
 
+        // Auto-generate file .xlsx dari input Grid agar proses publikasi ke CKAN tetap memiliki resource Excel
+        $berkas = self::syncGridExcelToBerkas($data, $headers, $rows, $vTable->id);
+
         return response()->json([
             'ok' => true,
             'message' => 'Data tabular berhasil disimpan!',
-            'data' => $gridPayload
+            'data' => $gridPayload,
+            'berkas' => $berkas ? [
+                'id' => $berkas->id,
+                'name' => $berkas->name,
+                'size' => $berkas->size,
+            ] : null,
         ]);
+    }
+
+    /**
+     * Generate (atau perbarui) file Excel (.xlsx) dari data grid tabular
+     * dan simpan/sinkronkan ke tabel berkas agar selalu tersedia untuk publikasi CKAN.
+     */
+    public static function syncGridExcelToBerkas(Data $data, array $headers, array $rows, ?int $visualTableId = null): ?Berkas
+    {
+        if (empty($headers)) {
+            return null;
+        }
+
+        try {
+            $slug = Str::slug($data->nama_data ?: ('data-' . $data->id));
+            $fileName = Str::limit($slug, 120, '') . ($data->tahun ? '-' . $data->tahun : '') . '.xlsx';
+            $relativePath = 'grid-exports/' . $data->id . '/' . $fileName;
+
+            \Maatwebsite\Excel\Facades\Excel::store(
+                new \App\Exports\GridDataExport($headers, $rows),
+                $relativePath,
+                'public',
+                \Maatwebsite\Excel\Excel::XLSX
+            );
+
+            if (!Storage::disk('public')->exists($relativePath)) {
+                return null;
+            }
+
+            $size = (int) Storage::disk('public')->size($relativePath);
+
+            $lookup = ['data_id' => $data->id];
+            if ($visualTableId !== null) {
+                $lookup['visual_id'] = $visualTableId;
+            } else {
+                $lookup['path'] = $relativePath;
+            }
+
+            return Berkas::updateOrCreate($lookup, [
+                'name' => $fileName,
+                'size' => $size,
+                'path' => $relativePath,
+                'tahun' => $data->tahun ? (string) $data->tahun : null,
+                'visual_id' => $visualTableId,
+            ]);
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('[syncGridExcelToBerkas] Gagal generate Excel dari grid | Data ID: ' . $data->id . ' | ' . $e->getMessage());
+            return null;
+        }
     }
 
     public function siapVerifikasi($id)

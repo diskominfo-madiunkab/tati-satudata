@@ -174,7 +174,7 @@ class AuditV3FixesTest extends TestCase
         $resInfo = $this->get('/infografis-guest');
         $resInfo->assertStatus(200);
         $resInfo->assertSee('Menampilkan Koleksi Infografis dari dataset yang telah dikumpulkan pada Portal Satu Data Kabupaten Madiun');
-        $resInfo->assertSee('https://geoportal.madiunkab.go.id');
+        $resInfo->assertSee('https://madiunkab.ina-sdi.or.id');
 
         $admin = User::where('role_id', 1)->first();
         $resCreateInfo = $this->actingAs($admin)->get('/infografis/create');

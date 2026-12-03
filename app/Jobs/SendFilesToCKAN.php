@@ -36,16 +36,37 @@ class SendFilesToCKAN implements ShouldQueue
 
         // Catatan Rencana Pengembangan 2026: File Metadata.xlsx tidak perlu ikut di-export ke CKAN.
         // CKAN hanya menerima resource berkas data utama.
+        // Jika berkas kosong namun data grid tabular tersedia, auto-generate file .xlsx terlebih dahulu.
+        $this->data->loadMissing('berkas');
+        if ($this->data->berkas->isEmpty() && !empty($this->data->data_grid_json)) {
+            $grid = json_decode($this->data->data_grid_json, true);
+            if (is_array($grid) && !empty($grid['headers']) && is_array($grid['headers'])) {
+                $vTableId = \App\Models\VisualTable::where('id_data', $this->data->id)->value('id');
+                \App\Http\Controllers\PengumpulanController::syncGridExcelToBerkas(
+                    $this->data,
+                    $grid['headers'],
+                    $grid['rows'] ?? [],
+                    $vTableId
+                );
+                $this->data->load('berkas');
+            }
+        }
 
         foreach ($this->data->berkas as $berkas) {
-            if (!Storage::exists($berkas->path)) {
+            $existsPublic = Storage::disk('public')->exists($berkas->path);
+            $existsDefault = Storage::exists($berkas->path);
+            if (!$existsPublic && !$existsDefault) {
                 Log::error(sprintf('[SendFilesToCKAN] File not found | ID: %s - Path: %s', $this->data->id, $berkas->path));
                 continue;
             }
 
+            $fileUrl = $existsPublic
+                ? safe_storage_url($berkas->path, 'public')
+                : safe_storage_url($berkas->path);
+
             $res = CkanApi::resource()->create(array_filter([
                 'package_id' => $this->datasetId,
-                'url' => asset(safe_storage_url($berkas->path)),
+                'url' => asset($fileUrl),
                 'name' => $berkas->name,
                 'format' => $ext = pathinfo($berkas->name, PATHINFO_EXTENSION),
                 'mimetype' => MimeType::fromExtension($ext)
@@ -62,9 +83,9 @@ class SendFilesToCKAN implements ShouldQueue
     }
 }
 
-function safe_storage_url($path)
+function safe_storage_url($path, $disk = null)
 {
-    $url = Storage::url($path);
+    $url = $disk ? Storage::disk($disk)->url($path) : Storage::url($path);
     $parsed = parse_url($url);
     $encodedPath = implode('/', array_map('rawurlencode', explode('/', $parsed['path'] ?? '')));
     return asset($encodedPath);

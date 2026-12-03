@@ -1,5 +1,6 @@
 @extends('pages.main.layout')
 @section('content')
+    @include('sweetalert::alert')
     <div class="pagetitle">
         <h1>Upload Download</h1>
         <nav>
@@ -18,13 +19,43 @@
                     <div class="card-body">
                         <h5 class="card-title">Daftar File</h5>
 
+                        @if (session('success'))
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                <i class="bi bi-check-circle me-1"></i> {{ session('success') }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        @endif
+
+                        @if (session('error'))
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <i class="bi bi-exclamation-triangle me-1"></i> {{ session('error') }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        @endif
+
+                        @if ($errors->any())
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                <strong>Gagal mengunggah file:</strong>
+                                <ul class="mb-0 mt-1">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        @endif
+
+                        @php
+                            $panduanPath = public_path('panduan/buku-panduan-portal-satu-data.pdf');
+                            $panduanVersion = file_exists($panduanPath) ? filemtime($panduanPath) : time();
+                        @endphp
 
                         <div class="d-flex flex-wrap gap-2 mb-3">
-                            <a href="" class="btn btn-md btn-warning" data-bs-toggle="modal"
-                                data-bs-target="#basicModal"><i class="bi bi-upload me-1"></i> Upload File / Template</a>
-                            <a href="" class="btn btn-md btn-primary" data-bs-toggle="modal"
-                                data-bs-target="#panduanModal"><i class="bi bi-book me-1"></i> Upload Buku Panduan Portal (PDF)</a>
-                            <a href="/panduan/buku-panduan-portal-satu-data.pdf" target="_blank" class="btn btn-md btn-outline-info">
+                            <button type="button" class="btn btn-md btn-warning" data-bs-toggle="modal"
+                                data-bs-target="#basicModal"><i class="bi bi-upload me-1"></i> Upload File / Template</button>
+                            <button type="button" class="btn btn-md btn-primary" data-bs-toggle="modal"
+                                data-bs-target="#panduanModal"><i class="bi bi-book me-1"></i> Upload Buku Panduan Portal (PDF)</button>
+                            <a href="/panduan/buku-panduan-portal-satu-data.pdf?v={{ $panduanVersion }}" target="_blank" class="btn btn-md btn-outline-info">
                                 <i class="bi bi-file-earmark-pdf me-1"></i> Lihat Buku Panduan Aktif
                             </a>
                         </div>
