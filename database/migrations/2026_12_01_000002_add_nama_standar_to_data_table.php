@@ -10,7 +10,10 @@ return new class extends Migration
     {
         if (Schema::hasTable('data') && !Schema::hasColumn('data', 'nama_standar')) {
             Schema::table('data', function (Blueprint $table) {
-                $table->string('nama_standar', 500)->nullable()->after('kode_standar_data');
+                $col = $table->string('nama_standar', 500)->nullable();
+                if (Schema::hasColumn('data', 'kode_standar_data')) {
+                    $col->after('kode_standar_data');
+                }
             });
         }
     }
