@@ -1166,4 +1166,89 @@ class PortalController extends Controller
     {
         return view('portal.landingpage.berita');
     }
+
+    private function resolveInfografisImagePath(?Infografis $infografis): ?string
+    {
+        if (!$infografis || empty($infografis->image)) {
+            return null;
+        }
+
+        $image = ltrim((string) $infografis->image, '/');
+        $candidates = [
+            storage_path('app/public/public/blogs/' . $image),
+            storage_path('app/public/blogs/' . $image),
+            storage_path('app/public/' . $image),
+            public_path('storage/public/blogs/' . $image),
+            public_path('storage/blogs/' . $image),
+        ];
+
+        foreach ($candidates as $path) {
+            if (is_file($path)) {
+                return $path;
+            }
+        }
+
+        return null;
+    }
+
+    public function downloadImage($id)
+    {
+        try {
+            $decryptedId = decrypt($id);
+            $getinfos = Infografis::find($decryptedId);
+            $filePath = $this->resolveInfografisImagePath($getinfos);
+
+            if ($filePath) {
+                $extension = pathinfo($filePath, PATHINFO_EXTENSION);
+                $safeTitle = preg_replace('/[^\p{L}\p{N}\s\-_.]/u', '', (string) $getinfos->title) ?: 'infografis';
+                $fileName = trim($safeTitle) . ($extension ? '.' . $extension : '');
+
+                return response()->download($filePath, $fileName);
+            }
+
+            abort(404);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', 'Data tidak ditemukan');
+        }
+    }
+
+    public function downloadPdf($id)
+    {
+        try {
+            $decryptedId = decrypt($id);
+            $getinfos = Infografis::find($decryptedId);
+            $imagePath = $this->resolveInfografisImagePath($getinfos);
+
+            if ($imagePath) {
+                $type = pathinfo($imagePath, PATHINFO_EXTENSION) ?: 'png';
+                $base64Image = 'data:image/' . $type . ';base64,' . base64_encode(file_get_contents($imagePath));
+                $safeTitle = preg_replace('/[^\p{L}\p{N}\s\-_.]/u', '', (string) $getinfos->title) ?: 'infografis';
+                $pdfFileName = trim($safeTitle) . '.pdf';
+                $pdfPath = tempnam(sys_get_temp_dir(), 'infografis_') . '.pdf';
+
+                $dompdf = new \Dompdf\Dompdf();
+                $dompdf->setPaper('A4');
+
+                $html = '<html><body style="margin: 0; padding: 16px; font-family: sans-serif;">';
+                $html .= '<img src="' . $base64Image . '" style="max-width: 100%; height: auto;">';
+                $html .= '<h3 style="margin-top: 12px;">' . e($getinfos->title) . '</h3>';
+                $html .= (string) $getinfos->content;
+                $html .= '</body></html>';
+
+                $dompdf->loadHtml($html);
+                $dompdf->render();
+                file_put_contents($pdfPath, $dompdf->output());
+
+                return response()->download($pdfPath, $pdfFileName)->deleteFileAfterSend(true);
+            }
+
+            abort(404);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $th) {
+            return redirect()->back()->with('error', 'Data tidak ditemukan');
+        }
+    }
 }
