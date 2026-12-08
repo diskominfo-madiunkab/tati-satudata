@@ -453,29 +453,44 @@ class DataController extends Controller
         if (!is_array($referensiIp)) {
             $referensiIp = [];
             try {
-                $resIp = Http::timeout(15)->get('https://data.go.id/api/reference/detail', ['idCategory' => 1401]);
+                $resIp = Http::connectTimeout(5)->timeout(10)->get('https://data.go.id/api/reference/detail', ['idCategory' => 1401]);
                 if ($resIp->successful() && isset($resIp->json()['data']) && is_array($resIp->json()['data'])) {
                     $referensiIp = $resIp->json()['data'];
                     \Illuminate\Support\Facades\Cache::put('bappenas_ip_create_list_all', $referensiIp, 3600);
+                    \Illuminate\Support\Facades\Cache::put('bappenas_ip_create_list_all_stale', $referensiIp, 86400 * 7);
                 }
             } catch (\Throwable $th) {
-                // fallback empty array
+                $referensiIp = \Illuminate\Support\Facades\Cache::get('bappenas_ip_create_list_all_stale', []);
             }
         }
 
-        // get e-walidata
-        try {
-            $response = Http::timeout(120)->withToken(env('SIPD_API_KEY'))
-                ->get('https://sipd.go.id/ewalidata/serv/get_ref_dssd', [
-                    'kodepemda' => '3519',
-                ]);
-            $sipd = $response->json();
-            if (! $response->ok() || ! is_array($sipd)) {
-                $sipd = [];
+        // get e-walidata (dibatasi timeout <= 12 detik + cache agar tidak memicu 502 Bad Gateway dari Nginx/Cloudflare saat server SIPD lambat/down)
+        $sipd = \Illuminate\Support\Facades\Cache::get('sipd_ref_dssd_3519');
+        if (!is_array($sipd)) {
+            try {
+                $response = Http::connectTimeout(5)->timeout(12)->withToken(env('SIPD_API_KEY'))
+                    ->get('https://sipd.go.id/ewalidata/serv/get_ref_dssd', [
+                        'kodepemda' => '3519',
+                    ]);
+                $decodedSipd = $response->json();
+                if ($response->ok() && is_array($decodedSipd)) {
+                    $sipd = $decodedSipd;
+                    \Illuminate\Support\Facades\Cache::put('sipd_ref_dssd_3519', $sipd, 21600);
+                    \Illuminate\Support\Facades\Cache::put('sipd_ref_dssd_3519_stale', $sipd, 86400 * 7);
+                } else {
+                    $sipd = \Illuminate\Support\Facades\Cache::get('sipd_ref_dssd_3519_stale', []);
+                }
+            } catch (\Throwable $th) {
+                $staleSipd = \Illuminate\Support\Facades\Cache::get('sipd_ref_dssd_3519_stale');
+                if (is_array($staleSipd) && count($staleSipd) > 0) {
+                    $sipd = $staleSipd;
+                } else {
+                    // Short negative cache (2 menit) agar buka halaman /create berulang tidak ikut menunggu 12 detik saat SIPD sedang down
+                    \Illuminate\Support\Facades\Cache::put('sipd_ref_dssd_3519', [], 120);
+                    Alert::warning('Info SIPD', 'Server SIPD Kemendagri sedang lambat/tidak merespon. Anda tetap dapat menambahkan data secara manual atau dari Referensi IP.');
+                    $sipd = [];
+                }
             }
-        } catch (\Throwable $th) {
-            Alert::error('Gagal', 'Gagal Mengambil Data SIPD karena terlalu lama merespon. Silakan coba lagi nanti.');
-            $sipd = [];
         }
 
         return view('pages.contents.walidata.createdata', compact('data_tahun', 'opd', 'data', 'sumber', 'tahun', 'sipd', 'standarDataList', 'referensiIp'));
